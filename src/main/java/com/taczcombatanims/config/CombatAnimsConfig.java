@@ -139,7 +139,7 @@ public final class CombatAnimsConfig {
                     .comment("While one of our clips plays, mute YSM's own combat states listed in suppress_animations.",
                             "Independent of suppress.enabled (that one silences whole animation stacks).",
                             "Keeps our registered state from being outranked by YSM's swing/hold clip.")
-                    .define("suppress_states", true);
+                    .define("suppress_states", false);
             suppressLocomotion = builder
                     .comment("Also mute YSM's idle/walk/run/sneak/attacked while our clip plays.",
                             "YSM blends states, so leaving idle on makes the body keep idling under our arm clip.",
