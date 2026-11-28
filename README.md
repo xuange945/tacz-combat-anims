@@ -27,7 +27,7 @@ Everything is opt-in: a pack that never calls the API behaves exactly as it did 
 - [2. 它提供了什么（功能总览）](#2-它提供了什么功能总览)
 - [3. 每条功能的细节](#3-每条功能的细节)
 - [4. 配置文件与数据文件](#4-配置文件与数据文件)
-- [5. `ca` API 速查（45 个）](#5-ca-api-速查45-个)
+- [5. `ca` API 速查（53 个）](#5-ca-api-速查45-个)
 - [6. 枪包作者：三分钟上手](#6-枪包作者三分钟上手)
 - [7. 兼容性与已知问题](#7-兼容性与已知问题)
 - [8. 安装 / 升级 / 卸载](#8-安装--升级--卸载)
@@ -46,7 +46,7 @@ TaCZ 本体把「枪」做得很完整，但**冷兵器枪**（刀、剑、镰�
 |---|---|---|
 | 第三人称没有招式动作 | 只会摆「双手持枪」的姿势，枪包的近战动画只在第一人称的枪模型上播 | 把枪包状态机的 `runAnimation("melee1")` 桥接到 **Player Animator** 或 **Yes Steve Model**，在玩家身上播全身动作 |
 | 第一人称看不到自己的腿 | TaCZ 只提供 `lefthand_pos` / `righthand_pos` 两个手部定位组 | 新增 `leftleg_pos` / `rightleg_pos` 两个**腿部定位组**，用玩家皮肤画原版 `PlayerModel` 的腿 |
-| 冷兵器没有战斗手感 | 没有闪避、无敌帧管理、位移、击退、目标搜索 | 提供 **45 个 `ca.*` Lua 接口**，全部服务端权威 |
+| 冷兵器没有战斗手感 | 没有闪避、无敌帧管理、位移、击退、目标搜索 | 提供 **53 个 `ca.*` Lua 接口**，全部服务端权威 |
 | 伤害没有类型 | 所有伤害都是普通物理伤害 | 提供**四色伤害层**（红 / 白 / 黑 / 苍白），在简介里显示图标与类型，命中附加对应效果 |
 | 枪包之间互相踩动画 | 各播各的 | 提供可选的**动画互斥**开关（默认关），需要时只留枪包自己的动画 |
 
@@ -197,17 +197,17 @@ TaCZ 本体把「枪」做得很完整，但**冷兵器枪**（刀、剑、镰�
 
 ---
 
-## 5. `ca` API 速查（45 个）
+## 5. `ca` API 速查（53 个）
 
 全部形如 `ca.xxx(api, ...)`，**枪包里请先用 `type(ca) == "table"` 判空**。
 
 | 分组 | 接口 |
 |---|---|
-| 自身状态 | `health` `max_health` `is_hurt` `hurt_ticks` `last_damage` `is_attacked` `attack_ticks` `last_attacker` `on_health_below` `on_health_above` |
-| 位移/朝向 | `push` `push_forward` `push_up` `push_side` `knockback` `face` `face_horizontal` `rotate_facing` `facing_yaw` `teleport_behind` |
+| 自身状态 | `health` `max_health` `is_hurt` `hurt_ticks` `last_damage` `is_attacked` `attack_ticks` `melee_ticks` `last_attacker` `on_health_below` `on_health_above` |
+| 位移/朝向 | `push` `push_forward` `push_up` `push_side` `knockback` `face` `face_horizontal` `rotate_facing` `facing_yaw` `teleport_behind` `y_of` `pin` |
 | 目标 | `target_in_view` `target_random` `distance_to` `is_alive` `holding_gun` |
 | 闪避/防护 | `dodge` `dodge_off` `dodge_success_count` `dodge_fail_count` `ignore_dodge` `clear_iframes` `damage_cap` `damage_cap_off` |
-| 子弹 | `set_bullet` `clear_bullet` |
+| 子弹/伤害 | `set_bullet` `clear_bullet` `set_shot_count` `set_shot_dir` `damage` `explode` `bullet_hit_ticks` `melee_ticks` |
 | 音效/日志 | `play_sound` `log` |
 | flag/连携 | `set_flag` `get_flag` `clear_flags` `find_partners` `force_shoot` `force_melee` `link_attack` `link_skill` |
 
@@ -359,6 +359,6 @@ src/main/java/com/taczcombatanims/
 | 名字 | 角色 | 主要贡献 |
 |---|---|---|
 | **Mocha** | 原作者 | 第三人称动画兼容（Player Animator 后端 + `combat/<枪id>_combat.json` 注册表骨架）|
-| **木林科夫** | **现任维护** | 战斗 API（`ca` 表，45 个接口）、YSM 桥接、第一人称腿部渲染、四色伤害、之后的开发与维护 |
+| **木林科夫** | **现任维护** | 战斗 API（`ca` 表，53 个接口）、YSM 桥接、第一人称腿部渲染、四色伤害、之后的开发与维护 |
 
 发布、Issue、功能请求都找现任维护者。
