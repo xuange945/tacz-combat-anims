@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.taczcombatanims.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "EntityKineticBulletAccessor",
+    "ScriptManagerMixin"
+  ],
+  "client": [
+    "AnimationManagerMixin",
+    "AnimationStackMixin",
+    "BedrockGunModelLegMixin",
+    "AnimationStateContextMixin",
+    "GunAnimationStateContextAccessor",
+    "GunItemRendererWrapperMixin",
+    "HumanoidOffhandRenderMixin",
+    "InnerThirdPersonManagerMixin",
+    "MixinEaeYsmAnimation"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

@@ -1,0 +1,21 @@
+# Gradle / 构建产物
+build/
+.gradle/
+run/
+out/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+
+# 第三方依赖（TaCZ / YSM / PlayerAnimator 等，禁止随源码分发）
+libs/
+
+# 本地环境
+*.log
+logs/
+
+# Python 缓存（tools/）
+__pycache__/
+*.pyc

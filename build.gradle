@@ -1,0 +1,147 @@
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+}
+
+version = mod_version
+group = mod_group_id
+def mixinConfigName = "${mod_id}.mixins.json"
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: mapping_channel, version: mapping_version
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            // third party mods (TaCZ / YSM / GeckoLib) ship mixins with SRG refmaps: without these two
+            // the dev client crashes with "Critical injection failure" while applying them
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        client {
+            property 'forge.enabledGameTestNamespaces', mod_id
+        }
+
+        server {
+            property 'forge.enabledGameTestNamespaces', mod_id
+            args '--nogui'
+        }
+
+        data {
+            workingDirectory project.file('run-data')
+            args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
+        }
+    }
+}
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+repositories {
+    mavenCentral()
+    // local jars: TaCZ (hard dependency) + Player Animator / Yes Steve Model (optional integrations)
+    flatDir {
+        dirs 'libs'
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    // TaCZ is a hard dependency. The jar is referenced directly for compilation (its own class and
+    // method names are not obfuscated, only the vanilla methods it calls internally are) and is
+    // deobfuscated for the dev runtime so runClient can actually load it.
+    compileOnly files('libs/tacz-1.0.jar')
+    runtimeOnly fg.deobf('local:tacz:1.0')
+
+    // LuaJ is what TaCZ's gun pack sandbox runs on. TaCZ jarjars it, so at runtime the classes are
+    // already there; compilation needs the exact same build (3.0.8-figura) on the classpath.
+    compileOnly files('libs/luaj-core.jar', 'libs/luaj-jse.jar')
+
+    // Mixin Extras ships with Forge/TaCZ at runtime; needed only to compile annotations if we use them
+    compileOnly files('libs/mixinextras.jar')
+
+    // Player Animator and Yes Steve Model are SOFT dependencies: every reference is confined to a
+    // compat class that is only touched after a ModList check, and the mixins targeting them use
+    // require = 0. They are on the dev runtime classpath so both integrations can be tested.
+    compileOnly files('libs/playeranimator-1.0.jar')
+    runtimeOnly fg.deobf('local:playeranimator:1.0')
+
+    compileOnly files('libs/ysm-1.0.jar')
+    runtimeOnly fg.deobf('local:ysm:1.0')
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version          : forge_version,
+            forge_version_range    : forge_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description
+    ]
+    inputs.properties replaceProperties
+
+    // mdk 里的作者名是中文:过滤后的输出必须按 UTF-8 写,否则会变成乱码
+    filteringCharset = 'UTF-8'
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties
+    }
+
+    // FML reads the MixinConfigs list out of the mod file's manifest. In a dev run the "mod file" is
+    // this output directory instead of a jar, so the manifest has to exist here as well or none of the
+    // mixins are ever applied.
+    def devResourcesDir = file("$buildDir/resources/main")
+    doLast {
+        def manifestFile = new File(devResourcesDir, 'META-INF/MANIFEST.MF')
+        manifestFile.parentFile.mkdirs()
+        manifestFile.text = "Manifest-Version: 1.0\nMixinConfigs: ${mixinConfigName}\n"
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    // the dev-time manifest above must not be packaged twice
+    exclude 'META-INF/MANIFEST.MF'
+    // ship the docs inside the jar so a downloaded jar is self-documenting
+    from('README.md')
+    from('CHANGELOG.md')
+    from('LICENSE') { rename { 'LICENSE.txt' } }
+    manifest {
+        attributes([
+                'Specification-Title'     : mod_id,
+                'Specification-Vendor'    : mod_authors,
+                'Specification-Version'   : '1',
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : project.jar.archiveVersion,
+                'Implementation-Vendor'   : mod_authors,
+                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
+                'MixinConfigs'            : mixinConfigName
+        ])
+    }
+    finalizedBy 'reobfJar'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
