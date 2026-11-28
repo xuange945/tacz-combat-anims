@@ -14,6 +14,16 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
+// 圣宣（第三方 E.G.O 双枪）支持是可选的：公开构建默认不含 com.taczcombatanims.ink。
+// 需要它的私有构建：gradlew build -PincludeShengxuan=true
+def includeShengxuan = (findProperty('includeShengxuan') ?: 'false').toBoolean()
+if (!includeShengxuan) {
+    sourceSets.main.java {
+        exclude 'com/taczcombatanims/ink/**'
+    }
+    logger.lifecycle("[tacz_combat_anims] 公开构建：已排除 Shengxuan(ink) 支持（-PincludeShengxuan=true 可包含）")
+}
+
 minecraft {
     mappings channel: mapping_channel, version: mapping_version
     copyIdeResources = true

@@ -22,6 +22,6 @@ public class TaCZCombatAnims {
                 net.minecraftforge.fml.config.ModConfig.Type.CLIENT,
                 com.taczcombatanims.config.CombatAnimsConfig.SPEC,
                 "tacz_combat_anims-client.toml");
-        com.taczcombatanims.ink.InkMod.init();
+        com.taczcombatanims.compat.ShengxuanCompat.init();
     }
 }

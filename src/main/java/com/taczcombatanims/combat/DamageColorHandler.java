@@ -2,7 +2,6 @@ package com.taczcombatanims.combat;
 
 import com.tacz.guns.api.event.common.EntityHurtByGunEvent;
 import com.taczcombatanims.TaCZCombatAnims;
-import com.taczcombatanims.ink.InkMod;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import java.util.List;
@@ -83,7 +82,8 @@ public final class DamageColorHandler {
         }
         if (color.isDual()) {
             // 圣宣：白枪打白伤、黑枪打黑伤
-            color = InkMod.isWhiteBullet(event.getBullet()) ? DamageColor.WHITE : DamageColor.BLACK;
+            color = com.taczcombatanims.compat.ShengxuanCompat.isWhiteBullet(event.getBullet())
+                    ? DamageColor.WHITE : DamageColor.BLACK;
         }
         if (color == DamageColor.RED) {
             return;
