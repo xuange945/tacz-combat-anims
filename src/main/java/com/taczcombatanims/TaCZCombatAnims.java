@@ -1,7 +1,11 @@
 package com.taczcombatanims;
 
 import com.mojang.logging.LogUtils;
+import com.raiiiden.taczfirsttothird.config.FirstToThirdConfig;
+import com.raiiiden.taczfirsttothird.network.FirstToThirdNetwork;
+import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.slf4j.Logger;
 
 /**
@@ -23,5 +27,10 @@ public class TaCZCombatAnims {
                 com.taczcombatanims.config.CombatAnimsConfig.SPEC,
                 "tacz_combat_anims-client.toml");
         com.taczcombatanims.compat.ShengxuanCompat.init();
+
+        // Third-person gun replay / arm IK ported from tacz_first_to_third.
+        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        FirstToThirdConfig.register(modBus);
+        FirstToThirdNetwork.register();
     }
 }

@@ -16,11 +16,7 @@
     "HumanoidOffhandRenderMixin",
     "InnerThirdPersonManagerMixin",
     "MixinEaeYsmAnimation",
-    "EntityBulletRendererMixin",
-    "PlayerRendererArmsMixin",
-    "GunItemRendererWrapperMixin",
-    "ItemInHandLayerMixin",
-    "LivingEntityRendererArmMixin"
+    "EntityBulletRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 0

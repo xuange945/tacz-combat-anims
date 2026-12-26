@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.raiiiden.taczfirsttothird.mixin.client",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "AnimateGeoItemRendererHandlerMixin",
+    "AnimateGeoItemRendererMixin",
+    "BedrockAnimatedModelMixin",
+    "BedrockModelAccessor",
+    "CameraSetupEventMixin",
+    "GunAnimationStateContextMixin",
+    "GunDisplayInstanceAccessor",
+    "ItemInHandLayerMixin",
+    "LivingEntityRendererMixin",
+    "PlayerRendererMixin",
+    "SpawnMathMixin",
+    "TickAnimationEventMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
