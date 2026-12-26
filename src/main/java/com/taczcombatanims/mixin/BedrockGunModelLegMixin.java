@@ -4,7 +4,11 @@ import com.tacz.guns.client.model.BedrockGunModel;
 import com.tacz.guns.client.resource.pojo.model.BedrockModelPOJO;
 import com.tacz.guns.client.resource.pojo.model.BedrockVersion;
 import com.taczcombatanims.TaCZCombatAnims;
+import com.taczcombatanims.client.ArmRender;
 import com.taczcombatanims.client.LegRender;
+import com.tacz.guns.client.model.FunctionalBedrockPart;
+import com.tacz.guns.client.model.IFunctionalRenderer;
+import com.tacz.guns.client.model.bedrock.BedrockPart;
 import net.minecraft.world.entity.HumanoidArm;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -35,5 +39,31 @@ public class BedrockGunModelLegMixin {
         } catch (Throwable t) {
             TaCZCombatAnims.LOGGER.warn("[TaCZ Combat Anims] cannot register the leg locator nodes", t);
         }
+        try {
+            ca$wrapArmNode(self, "lefthand_pos", HumanoidArm.LEFT);
+            ca$wrapArmNode(self, "righthand_pos", HumanoidArm.RIGHT);
+        } catch (Throwable t) {
+            TaCZCombatAnims.LOGGER.warn("[TaCZ Combat Anims] cannot hook the arm locator nodes", t);
+        }
+    }
+
+    /** 包住 TaCZ 原来的手部渲染器：第一人称原样放行，第三人称改画玩家手臂。 */
+    private static void ca$wrapArmNode(BedrockGunModel model, String name, HumanoidArm arm) {
+        BedrockPart node = model.getNode(name);
+        if (!(node instanceof FunctionalBedrockPart functional)) {
+            return;
+        }
+        var original = functional.functionalRenderer;
+        if (original == null) {
+            return;
+        }
+        model.setFunctionalRenderer(name, part -> {
+            IFunctionalRenderer inner = null;
+            try {
+                inner = original.apply(part);
+            } catch (Throwable ignored) {
+            }
+            return new ArmRender(model, arm, inner);
+        });
     }
 }

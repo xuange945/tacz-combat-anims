@@ -17,7 +17,8 @@
     "HumanoidOffhandRenderMixin",
     "InnerThirdPersonManagerMixin",
     "MixinEaeYsmAnimation",
-    "EntityBulletRendererMixin"
+    "EntityBulletRendererMixin",
+    "HumanoidModelArmMixin"
   ],
   "injectors": {
     "defaultRequire": 0

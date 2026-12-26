@@ -43,5 +43,6 @@ public class GunItemRendererWrapperMixin {
         HumanoidArm arm = transformType == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
                 ? HumanoidArm.LEFT : HumanoidArm.RIGHT;
         WeaponTransformApplier.apply(poseStack, player, stack, arm);
+        com.taczcombatanims.client.ThirdPersonArms.begin(stack);
     }
 }
