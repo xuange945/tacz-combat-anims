@@ -18,7 +18,8 @@
     "MixinEaeYsmAnimation",
     "EntityBulletRendererMixin",
     "HumanoidModelArmMixin",
-    "PlayerRendererArmsMixin"
+    "PlayerRendererArmsMixin",
+    "GunItemRendererWrapperMixin"
   ],
   "injectors": {
     "defaultRequire": 0
