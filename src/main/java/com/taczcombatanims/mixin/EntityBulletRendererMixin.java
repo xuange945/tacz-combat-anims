@@ -30,20 +30,38 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(value = EntityBulletRenderer.class, remap = false)
 public abstract class EntityBulletRendererMixin {
+    private static final java.util.Set<String> LOGGED_DRAW = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final java.util.Set<String> LOGGED_MISS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final java.util.Set<String> LOGGED_FAIL = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     @Inject(method = "render(Lcom/tacz/guns/entity/EntityKineticBullet;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void ca$renderBulletEffect(EntityKineticBullet bullet, float entityYaw, float partialTicks,
                                        PoseStack poseStack, MultiBufferSource buffer, int packedLight,
                                        CallbackInfo ci) {
+        ResourceLocation ammoId = null;
         try {
-            ResourceLocation ammoId = bullet.getAmmoId();
+            ammoId = bullet.getAmmoId();
             BulletEffectRegistry.Effect effect = BulletEffectRegistry.of(ammoId);
             if (effect == null) {
+                if (ammoId != null && ammoId.getPath().contains("tianshaxing_fx") && LOGGED_MISS.add(ammoId.getPath())) {
+                    com.taczcombatanims.TaCZCombatAnims.LOGGER.info(
+                            "[BulletEffect] client has bullet {} but no effect entry (registry size={})",
+                            ammoId, BulletEffectRegistry.size());
+                }
                 return;
+            }
+            if (LOGGED_DRAW.add(ammoId.getPath())) {
+                com.taczcombatanims.TaCZCombatAnims.LOGGER.info(
+                        "[BulletEffect] client rendering effect bullet: ammo={} owner={} tick={}",
+                        ammoId, bullet.getOwner() == null ? "null" : bullet.getOwner().getName().getString(), bullet.tickCount);
             }
             renderEffect(bullet, effect, partialTicks, poseStack, buffer, packedLight);
             ci.cancel();
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            if (ammoId != null && ammoId.getPath().contains("tianshaxing_fx") && LOGGED_FAIL.add(ammoId.getPath())) {
+                com.taczcombatanims.TaCZCombatAnims.LOGGER.warn("[BulletEffect] client effect render failed for " + ammoId, t);
+            }
             // 画特效失败就退回 TaCZ 原渲染，不要崩
         }
     }
@@ -117,6 +135,10 @@ public abstract class EntityBulletRendererMixin {
             alpha = Math.max(0f, Math.min(1f, remain / effect.fadeTicks()));
         }
         int alphaByte = (int) (alpha * 255.0f);
+        float[] tint = effect.tint();
+        int cr = (int) (255 * (tint != null && tint.length > 0 ? tint[0] : 1.0f));
+        int cg = (int) (255 * (tint != null && tint.length > 1 ? tint[1] : 1.0f));
+        int cb = (int) (255 * (tint != null && tint.length > 2 ? tint[2] : 1.0f));
 
         VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucent(effect.texture()));
         Matrix4f pose = poseStack.last().pose();
@@ -124,22 +146,22 @@ public abstract class EntityBulletRendererMixin {
         float hw = effect.width() * 0.5f;
         float hh = effect.height() * 0.5f;
         // 正面
-        vc.vertex(pose, -hw, -hh, 0f).color(255, 255, 255, alphaByte).uv(u0, v1)
+        vc.vertex(pose, -hw, -hh, 0f).color(cr, cg, cb, alphaByte).uv(u0, v1)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(normal, 0f, 0f, 1f).endVertex();
-        vc.vertex(pose, hw, -hh, 0f).color(255, 255, 255, alphaByte).uv(u1, v1)
+        vc.vertex(pose, hw, -hh, 0f).color(cr, cg, cb, alphaByte).uv(u1, v1)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(normal, 0f, 0f, 1f).endVertex();
-        vc.vertex(pose, hw, hh, 0f).color(255, 255, 255, alphaByte).uv(u1, v0)
+        vc.vertex(pose, hw, hh, 0f).color(cr, cg, cb, alphaByte).uv(u1, v0)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(normal, 0f, 0f, 1f).endVertex();
-        vc.vertex(pose, -hw, hh, 0f).color(255, 255, 255, alphaByte).uv(u0, v0)
+        vc.vertex(pose, -hw, hh, 0f).color(cr, cg, cb, alphaByte).uv(u0, v0)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(normal, 0f, 0f, 1f).endVertex();
         // 背面
-        vc.vertex(pose, hw, -hh, 0f).color(255, 255, 255, alphaByte).uv(u1, v1)
+        vc.vertex(pose, hw, -hh, 0f).color(cr, cg, cb, alphaByte).uv(u1, v1)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(normal, 0f, 0f, -1f).endVertex();
-        vc.vertex(pose, -hw, -hh, 0f).color(255, 255, 255, alphaByte).uv(u0, v1)
+        vc.vertex(pose, -hw, -hh, 0f).color(cr, cg, cb, alphaByte).uv(u0, v1)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(normal, 0f, 0f, -1f).endVertex();
-        vc.vertex(pose, -hw, hh, 0f).color(255, 255, 255, alphaByte).uv(u0, v0)
+        vc.vertex(pose, -hw, hh, 0f).color(cr, cg, cb, alphaByte).uv(u0, v0)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(normal, 0f, 0f, -1f).endVertex();
-        vc.vertex(pose, hw, hh, 0f).color(255, 255, 255, alphaByte).uv(u1, v0)
+        vc.vertex(pose, hw, hh, 0f).color(cr, cg, cb, alphaByte).uv(u1, v0)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(normal, 0f, 0f, -1f).endVertex();
         poseStack.popPose();
     }

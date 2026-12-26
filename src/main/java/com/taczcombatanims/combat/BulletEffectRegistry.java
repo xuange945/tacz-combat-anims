@@ -54,7 +54,8 @@ public final class BulletEffectRegistry {
 
     public record Effect(ResourceLocation texture, int frames, int columns, float fps,
                          float width, float height, int lifeTicks,
-                         Mode mode, Angle angle, float[] offset, float roll, int fadeTicks) {
+                         Mode mode, Angle angle, float[] offset, float roll, int fadeTicks,
+                         float[] tint) {
     }
 
     @Nullable
@@ -178,7 +179,16 @@ public final class BulletEffectRegistry {
         }
         float roll = getFloat(o, "roll", 0f);
         int fade = Math.max(0, getInt(o, "fade", 3));
-        return new Effect(tex, frames, columns, fps, width, height, lifeTicks, mode, angle, offset, roll, fade);
+        float[] tint = new float[]{1.0f, 1.0f, 1.0f};
+        if (o.has("tint") && o.get("tint").isJsonArray()) {
+            var ta = o.getAsJsonArray("tint");
+            for (int i = 0; i < 3 && i < ta.size(); i++) {
+                if (ta.get(i).isJsonPrimitive()) {
+                    tint[i] = Math.max(0f, Math.min(1f, ta.get(i).getAsFloat()));
+                }
+            }
+        }
+        return new Effect(tex, frames, columns, fps, width, height, lifeTicks, mode, angle, offset, roll, fade, tint);
     }
 
     private static int getInt(JsonObject o, String key, int def) {

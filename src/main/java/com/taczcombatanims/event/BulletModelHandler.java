@@ -20,6 +20,8 @@ import org.jetbrains.annotations.Nullable;
  */
 @EventBusSubscriber(modid = TaCZCombatAnims.MOD_ID, bus = Bus.FORGE)
 public final class BulletModelHandler {
+    private static final java.util.Set<String> LOGGED_EFFECTS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private BulletModelHandler() {
     }
 
@@ -69,6 +71,10 @@ public final class BulletModelHandler {
             // 特效子弹：fixed 模式让它停在原地（不飞行、不碰撞），靠生命周期自然消失
             var effect = com.taczcombatanims.combat.BulletEffectRegistry.of(ammoId);
             if (effect != null) {
+                if (LOGGED_EFFECTS.add(ammoId.getPath())) {
+                    TaCZCombatAnims.LOGGER.info("[BulletEffect] server effect bullet spawned: ammo={} owner={} life={} mode={}",
+                            ammoId, owner.getName().getString(), effect.lifeTicks(), effect.mode());
+                }
                 // 特效子弹：无论 fixed / follow 都不飞行、不碰撞、不造成伤害；
                 // 实际存在时间用特效表里的 life_ticks（12 秒 = 240 tick 之类）。
                 EntityKineticBulletAccessor accessor = (EntityKineticBulletAccessor) bullet;

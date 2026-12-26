@@ -31,9 +31,6 @@ public final class ThirdPersonGunRig {
     }
 
     /** 枪在玩家模型空间里的锚点（模型格，y 向下为正）。右手持枪时 x 负方向是玩家右侧。 */
-    private static final float ANCHOR_X = -0.22F;
-    private static final float ANCHOR_Y = 0.34F;
-    private static final float ANCHOR_Z = -0.48F;
     private static final Vector3f SHOULDER_RIGHT = new Vector3f(-0.3125F, 0.125F, 0.0F);
     private static final Vector3f SHOULDER_LEFT = new Vector3f(0.3125F, 0.125F, 0.0F);
 
@@ -42,12 +39,14 @@ public final class ThirdPersonGunRig {
         float yawDiff = Mth.rotLerp(partialTick, player.yHeadRotO, player.yHeadRot)
                 - Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
         float pitch = Mth.lerp(partialTick, player.xRotO, player.getXRot());
-        boolean leftHanded = player.getMainArm() == HumanoidArm.LEFT;
-        float ax = leftHanded ? -ANCHOR_X : ANCHOR_X;
-        ps.translate(ax, ANCHOR_Y, ANCHOR_Z);
+        // 参考 tacz_first_to_third：枪模型按枪的 3P 缩放 0.605，
+        // 头部/身体偏航 → 俯仰 → 翻转 → 平移到胸口高度 → 绕 Z 转 180。
+        ps.scale(0.605F, 0.605F, 0.605F);
         ps.mulPose(Axis.YP.rotationDegrees(yawDiff));
         ps.mulPose(Axis.XP.rotationDegrees(pitch));
         ps.scale(-1.0F, -1.0F, 1.0F);
+        ps.translate(0.0F, 1.5F, 0.0F);
+        ps.mulPose(Axis.ZP.rotationDegrees(180.0F));
     }
 
     /** 把玩家两条手臂摆向枪的握把。 */
