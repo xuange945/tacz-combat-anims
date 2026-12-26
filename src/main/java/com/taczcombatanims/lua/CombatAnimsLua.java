@@ -102,6 +102,7 @@ public final class CombatAnimsLua {
             table.set("damage_cap_off", fn(CombatAnimsLua::damageCapOff));
             table.set("set_bullet", fn(CombatAnimsLua::setBullet));
             table.set("clear_bullet", fn(CombatAnimsLua::clearBullet));
+            table.set("spawn_fx", fn(CombatAnimsLua::spawnFx));
 
             // ---- skill linking -----------------------------------------------------------
             table.set("find_partners", fn(CombatAnimsLua::findPartners));
@@ -503,6 +504,17 @@ public final class CombatAnimsLua {
         ResourceLocation ammoId = id.isEmpty() ? null : ResourceLocation.tryParse(id);
         int shots = args.arg(3).optint(1);
         return LuaValue.valueOf(CombatAnimsApi.setBulletModel(self, ammoId, shots));
+    }
+
+    /** ca.spawn_fx(api, ammoId): spawns a stationary, zero-damage TaCZ bullet entity for an effect. */
+    private static Varargs spawnFx(Varargs args) {
+        LivingEntity self = self(args);
+        if (self == null) {
+            return LuaValue.FALSE;
+        }
+        String id = args.arg(2).optjstring("");
+        ResourceLocation ammoId = id.isEmpty() ? null : ResourceLocation.tryParse(id);
+        return LuaValue.valueOf(com.taczcombatanims.combat.EffectBulletSpawner.spawn(self, ammoId));
     }
 
     private static Varargs clearBullet(Varargs args) {

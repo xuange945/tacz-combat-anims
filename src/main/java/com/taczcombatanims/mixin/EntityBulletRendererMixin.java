@@ -74,8 +74,26 @@ public abstract class EntityBulletRendererMixin {
     private static void renderEffect(EntityKineticBullet bullet, BulletEffectRegistry.Effect effect,
                                      float partialTicks, PoseStack poseStack, MultiBufferSource buffer,
                                      int packedLight) {
-        Entity owner = bullet.getOwner();
         Vec3 bulletPos = bullet.getPosition(partialTicks);
+        if (effect.useAmmoModel()) {
+            ClientAmmoIndex index = TimelessAPI.getClientAmmoIndex(bullet.getAmmoId()).orElse(null);
+            if (index != null) {
+                BedrockAmmoModel ammoModel = index.getAmmoEntityModel();
+                ResourceLocation tex = index.getAmmoEntityTextureLocation();
+                if (ammoModel != null && tex != null) {
+                    // 子弹实体朝向玩家右方（yaw + 90），固定仰俯角为抬头正/低头负：
+                    // 基准姿态 -> 绕本地 X 轴倾斜（entity xRot = -pitch）。
+                    poseStack.pushPose();
+                    poseStack.mulPose(Axis.YP.rotationDegrees(270.0F - bullet.getYRot()));
+                    poseStack.mulPose(Axis.XP.rotationDegrees(-bullet.getXRot()));
+                    ammoModel.render(poseStack, ItemDisplayContext.GROUND,
+                            RenderType.entityCutoutNoCull(tex), packedLight, OverlayTexture.NO_OVERLAY);
+                    poseStack.popPose();
+                    return;
+                }
+            }
+        }
+        Entity owner = bullet.getOwner();
         Vec3 worldPos;
         if (effect.mode() == BulletEffectRegistry.Mode.FOLLOW) {
             Vec3 base = owner != null ? owner.getPosition(partialTicks) : bulletPos;
@@ -95,11 +113,6 @@ public abstract class EntityBulletRendererMixin {
         // 当前 poseStack 的原点在子弹位置（EntityRenderer 已经平移过），补上差值
         poseStack.pushPose();
         poseStack.translate(worldPos.x - bulletPos.x, worldPos.y - bulletPos.y, worldPos.z - bulletPos.z);
-        if (effect.useAmmoModel()) {
-            // 子弹特效模型的薄片在水平面（XZ），先绕 X 立起来，再交给下面的朝向四元数
-            poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
-        }
-
         Quaternionf q = new Quaternionf();
         switch (effect.angle()) {
             case CAMERA -> {
@@ -122,7 +135,7 @@ public abstract class EntityBulletRendererMixin {
                 }
             }
         }
-        q.rotateZ((float) Math.toRadians(effect.roll()));
+        q.rotateZ((float) Math.toRadians(effect.pitch()));
         poseStack.mulPose(q);
 
         int frame = 0;
@@ -142,19 +155,6 @@ public abstract class EntityBulletRendererMixin {
         if (effect.fadeTicks() > 0) {
             float remain = effect.lifeTicks() - (bullet.tickCount + partialTicks);
             alpha = Math.max(0f, Math.min(1f, remain / effect.fadeTicks()));
-        }
-        if (effect.useAmmoModel()) {
-            ClientAmmoIndex index = TimelessAPI.getClientAmmoIndex(bullet.getAmmoId()).orElse(null);
-            if (index != null) {
-                BedrockAmmoModel ammoModel = index.getAmmoEntityModel();
-                ResourceLocation tex = index.getAmmoEntityTextureLocation();
-                if (ammoModel != null && tex != null) {
-                    ammoModel.render(poseStack, ItemDisplayContext.GROUND,
-                            RenderType.entityCutoutNoCull(tex), packedLight, OverlayTexture.NO_OVERLAY);
-                    poseStack.popPose();
-                    return;
-                }
-            }
         }
         int alphaByte = (int) (alpha * 255.0f);
         float[] tint = effect.tint();

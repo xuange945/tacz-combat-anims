@@ -26,10 +26,10 @@ import org.slf4j.LoggerFactory;
  *     "frames": 1, "columns": 1, "fps": 10,
  *     "width": 2.4, "height": 2.4,
  *     "life_ticks": 14,
- *     "mode": "fixed",          // fixed = 留在原地；follow = 跟着射手
- *     "angle": "velocity",      // velocity / yaw / pitch / camera
- *     "offset": [0.0, 0.0, 0.0],
- *     "roll": 0.0,
+ *     "mode": "fixed",          // fixed = 留在原地；follow = 跟着射手（旧 quad 特效用）
+ *     "angle": "velocity",      // velocity / yaw / pitch / camera（旧 quad 特效用）
+ *     "offset": [0.0, 0.0, 0.0], // 特效子弹出生位置：相对眼睛的 [右, 上, 前]
+ *     "pitch": 0.0,              // 特效子弹固定仰俯角：抬头为正，低头为负
  *     "fade": 3
  *   }
  * }
@@ -54,7 +54,7 @@ public final class BulletEffectRegistry {
 
     public record Effect(ResourceLocation texture, int frames, int columns, float fps,
                          float width, float height, int lifeTicks,
-                         Mode mode, Angle angle, float[] offset, float roll, int fadeTicks,
+                         Mode mode, Angle angle, float[] offset, float pitch, int fadeTicks,
                          float[] tint, boolean useAmmoModel) {
     }
 
@@ -177,7 +177,7 @@ public final class BulletEffectRegistry {
                 }
             }
         }
-        float roll = getFloat(o, "roll", 0f);
+        float pitch = getFloat(o, "pitch", getFloat(o, "roll", 0f));
         int fade = Math.max(0, getInt(o, "fade", 3));
         float[] tint = new float[]{1.0f, 1.0f, 1.0f};
         if (o.has("tint") && o.get("tint").isJsonArray()) {
@@ -190,7 +190,7 @@ public final class BulletEffectRegistry {
         }
         boolean useAmmoModel = o.has("use_ammo_model") && o.get("use_ammo_model").isJsonPrimitive()
                 && o.get("use_ammo_model").getAsBoolean();
-        return new Effect(tex, frames, columns, fps, width, height, lifeTicks, mode, angle, offset, roll, fade, tint,
+        return new Effect(tex, frames, columns, fps, width, height, lifeTicks, mode, angle, offset, pitch, fade, tint,
                 useAmmoModel);
     }
 

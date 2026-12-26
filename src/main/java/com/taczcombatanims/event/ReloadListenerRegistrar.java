@@ -1,7 +1,6 @@
 package com.taczcombatanims.event;
 
 import com.taczcombatanims.TaCZCombatAnims;
-import com.taczcombatanims.data.CombatAnimReloadListener;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -15,7 +14,7 @@ public final class ReloadListenerRegistrar {
 
     @SubscribeEvent
     public static void onAddReloadListener(AddReloadListenerEvent event) {
-        event.addListener(new CombatAnimReloadListener());
+        event.addListener(new CombatDataReloadListener());
         TaCZCombatAnims.LOGGER.debug("[TaCZ Combat Anims] reload listener registered");
     }
 }

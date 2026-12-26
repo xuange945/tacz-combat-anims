@@ -6,11 +6,10 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.taczcombatanims.TaCZCombatAnims;
-import com.taczcombatanims.client.CombatAnimationPlayer;
 import com.taczcombatanims.client.DisplayShowOverride;
-import com.taczcombatanims.data.CombatAnimData;
-import com.taczcombatanims.data.CombatAnimRegistry;
-import java.util.Map.Entry;
+import com.taczcombatanims.combat.BulletEffectRegistry;
+import com.taczcombatanims.combat.DamageColorRegistry;
+import com.taczcombatanims.util.GunIds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -99,7 +98,7 @@ public final class CombatAnimsCommand {
         }
         return DistExecutor.unsafeCallWhenOn(Dist.CLIENT, () -> () -> {
             LocalPlayer player = Minecraft.getInstance().player;
-            return player == null ? null : CombatAnimRegistry.gunIdOf(player.getMainHandItem());
+            return player == null ? null : GunIds.gunIdOf(player.getMainHandItem());
         });
     }
 
@@ -172,67 +171,26 @@ public final class CombatAnimsCommand {
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> Minecraft.getInstance().execute(() -> {
             try {
                 ResourceManager manager = Minecraft.getInstance().getResourceManager();
-                CombatAnimRegistry.reload(manager, null);
-            com.taczcombatanims.combat.DamageColorRegistry.reload(manager, null);
-                com.taczcombatanims.combat.BulletEffectRegistry.reload(manager, null);
-                CombatAnimationPlayer.reload(manager);
-                TaCZCombatAnims.LOGGER.info("[TaCZ Combat Anims] reloaded on the client thread: {} configs",
-                        CombatAnimRegistry.size());
+                DamageColorRegistry.reload(manager, null);
+                BulletEffectRegistry.reload(manager, null);
+                TaCZCombatAnims.LOGGER.info("[TaCZ Combat Anims] reloaded on the client thread: {} effects",
+                        BulletEffectRegistry.size());
             } catch (Exception e) {
                 TaCZCombatAnims.LOGGER.error("[TaCZ Combat Anims] client reload failed", e);
             }
         }));
         double ms = (System.nanoTime() - startedAt) / 1_000_000.0;
-        sendResults(context, ms);
+        CommandSourceStack source = context.getSource();
+        source.sendSystemMessage(Component.literal(String.format("[TaCZ Combat Anims] 重载完成，耗时 %.2f ms", ms))
+                .withStyle(ChatFormatting.GREEN));
         return 1;
     }
 
     private static int status(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         source.sendSystemMessage(Component.literal("===== TaCZ Combat Anims 状态 =====").withStyle(ChatFormatting.GOLD));
-        source.sendSystemMessage(Component.literal("已加载战斗动画配置: " + CombatAnimRegistry.size() + " 个"));
-        if (CombatAnimRegistry.view().isEmpty()) {
-            source.sendSystemMessage(Component.literal("（未发现任何 assets/<命名空间>/combat/<枪械ID>_combat.json）")
-                    .withStyle(ChatFormatting.GRAY));
-        } else {
-            for (Entry<ResourceLocation, CombatAnimData> entry : CombatAnimRegistry.view().entrySet()) {
-                CombatAnimData data = entry.getValue();
-                String line = String.format("  · 枪 %s | 启用=%s | 近战=%s | 动画文件=%s | 映射=%d 条",
-                        entry.getKey(), data.isEnabled(), data.isWeaponKnife(), data.getPlayerAnimationFile(),
-                        data.getAnimations() == null ? 0 : data.getAnimations().size());
-                source.sendSystemMessage(Component.literal(line)
-                        .withStyle(data.isEnabled() ? ChatFormatting.GREEN : ChatFormatting.GRAY));
-            }
-        }
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-            for (String line : CombatAnimationPlayer.describeBackends()) {
-                source.sendSystemMessage(Component.literal("  · " + line).withStyle(ChatFormatting.AQUA));
-            }
-        });
+        source.sendSystemMessage(Component.literal("特效子弹条目: " + BulletEffectRegistry.size()));
+        source.sendSystemMessage(Component.literal("伤害颜色条目: " + DamageColorRegistry.size()));
         return 1;
-    }
-
-    private static void sendResults(CommandContext<CommandSourceStack> context, double ms) {
-        CommandSourceStack source = context.getSource();
-        source.sendSystemMessage(Component.literal(String.format("[TaCZ Combat Anims] 重载完成，耗时 %.2f ms", ms))
-                .withStyle(ChatFormatting.GREEN));
-        int configs = CombatAnimRegistry.size();
-        source.sendSystemMessage(Component.literal("  战斗动画配置: " + configs + " 个"));
-        if (configs == 0) {
-            source.sendSystemMessage(Component.literal(
-                    "  提示: 未找到任何 combat 配置。请检查枪包内是否存在 assets/<命名空间>/combat/<枪械ID>_combat.json")
-                    .withStyle(ChatFormatting.YELLOW));
-        }
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-            if (!CombatAnimationPlayer.hasAnyPlayerAnimation()) {
-                source.sendSystemMessage(Component.literal(CombatAnimationPlayer.hasPlayerAnimator()
-                                ? "  提示: 没有任何作者动画文件被加载。检查 player_animation_file 是否指向 assets/<命名空间>/player_animator/ 下的文件"
-                                : "  提示: 未安装 Player Animator，人体动画已跳过（其他功能正常）")
-                        .withStyle(ChatFormatting.YELLOW));
-            } else {
-                source.sendSystemMessage(Component.literal("  可用作者动画: " + CombatAnimationPlayer.listPlayerAnimations())
-                        .withStyle(ChatFormatting.AQUA));
-            }
-        });
     }
 }

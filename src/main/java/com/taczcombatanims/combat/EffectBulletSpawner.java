@@ -1,0 +1,73 @@
+package com.taczcombatanims.combat;
+
+import com.tacz.guns.entity.EntityKineticBullet;
+import com.taczcombatanims.TaCZCombatAnims;
+import com.taczcombatanims.mixin.EntityKineticBulletAccessor;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Spawns a real, stationary TaCZ bullet entity used purely as an effect:
+ * <ul>
+ *   <li>position: shooter's eye + effect offset (x = right, y = up, z = along the view vector);</li>
+ *   <li>facing: shooter's right (yaw + 90 degrees);</li>
+ *   <li>pitch: the effect's fixed angle, positive = up (entity xRot = -angle);</li>
+ *   <li>no velocity, no gravity, no collision, zero damage;</li>
+ *   <li>lifetime: {@code life_ticks} from bullet_effects.json.</li>
+ * </ul>
+ */
+public final class EffectBulletSpawner {
+    private static final Set<String> LOGGED = ConcurrentHashMap.newKeySet();
+
+    private EffectBulletSpawner() {
+    }
+
+    public static boolean spawn(LivingEntity shooter, @Nullable ResourceLocation ammoId) {
+        if (shooter == null || ammoId == null) {
+            return false;
+        }
+        BulletEffectRegistry.Effect effect = BulletEffectRegistry.of(ammoId);
+        if (effect == null) {
+            return false;
+        }
+        if (!(shooter.level() instanceof ServerLevel level)) {
+            return false;
+        }
+
+        float yaw = shooter.getYRot();
+        double yawRad = Math.toRadians(yaw);
+        Vec3 look = shooter.getViewVector(1.0F);
+        Vec3 right = new Vec3(-Math.cos(yawRad), 0.0D, -Math.sin(yawRad));
+        float[] offset = effect.offset();
+        Vec3 pos = shooter.getEyePosition()
+                .add(right.scale(offset[0]))
+                .add(0.0D, offset[1], 0.0D)
+                .add(look.scale(offset[2]));
+
+        EntityKineticBullet bullet = new EntityKineticBullet(EntityKineticBullet.TYPE, level);
+        // yaw + 90: faces the player's right; xRot = -pitch so positive pitch looks up
+        bullet.moveTo(pos.x, pos.y, pos.z, yaw + 90.0F, -effect.pitch());
+        bullet.setOwner(shooter);
+        EntityKineticBulletAccessor accessor = (EntityKineticBulletAccessor) bullet;
+        accessor.ca$setAmmoId(ammoId);
+        accessor.ca$setLife(effect.lifeTicks());
+        accessor.ca$setDamageModifier(0.0F);
+        bullet.setDeltaMovement(Vec3.ZERO);
+        bullet.setNoGravity(true);
+        bullet.noPhysics = true;
+        if (!level.addFreshEntity(bullet)) {
+            return false;
+        }
+        if (LOGGED.add(ammoId.getPath())) {
+            TaCZCombatAnims.LOGGER.info(
+                    "[BulletEffect] spawned effect bullet: ammo={} yaw={} pitch={} pos={} life={}",
+                    ammoId, yaw + 90.0F, effect.pitch(), pos, effect.lifeTicks());
+        }
+        return true;
+    }
+}

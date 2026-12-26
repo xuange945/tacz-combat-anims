@@ -3,7 +3,7 @@ package com.taczcombatanims.client;
 import com.taczcombatanims.TaCZCombatAnims;
 import com.taczcombatanims.combat.DamageColor;
 import com.taczcombatanims.combat.DamageColorRegistry;
-import com.taczcombatanims.data.CombatAnimRegistry;
+import com.taczcombatanims.util.GunIds;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Set;
@@ -59,7 +59,7 @@ public final class DamageColorTooltip {
         if (stack == null || stack.isEmpty()) {
             return null;
         }
-        ResourceLocation gunId = CombatAnimRegistry.gunIdOf(stack);
+        ResourceLocation gunId = GunIds.gunIdOf(stack);
         return DamageColorRegistry.of(gunId);
     }
 

@@ -851,7 +851,7 @@ public final class CombatAnimsApi {
     /** Small indirection so the API class does not need the data package directly. */
     private static final class CombatAnimRegistryAccess {
         static ResourceLocation gunIdOf(ItemStack stack) {
-            return com.taczcombatanims.data.CombatAnimRegistry.gunIdOf(stack);
+            return com.taczcombatanims.util.GunIds.gunIdOf(stack);
         }
 
         static boolean isGun(ItemStack stack) {

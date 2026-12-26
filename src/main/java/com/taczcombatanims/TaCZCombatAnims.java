@@ -22,10 +22,6 @@ public class TaCZCombatAnims {
 
     public TaCZCombatAnims() {
         LOGGER.info("[TaCZ Combat Anims] initializing");
-        net.minecraftforge.fml.ModLoadingContext.get().registerConfig(
-                net.minecraftforge.fml.config.ModConfig.Type.CLIENT,
-                com.taczcombatanims.config.CombatAnimsConfig.SPEC,
-                "tacz_combat_anims-client.toml");
         com.taczcombatanims.compat.ShengxuanCompat.init();
 
         // Third-person gun replay / arm IK ported from tacz_first_to_third.

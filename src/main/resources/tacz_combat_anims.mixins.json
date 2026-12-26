@@ -5,17 +5,12 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "EntityKineticBulletAccessor",
+    "EffectBulletTickMixin",
     "ScriptManagerMixin"
   ],
   "client": [
-    "AnimationManagerMixin",
-    "AnimationStackMixin",
     "BedrockGunModelLegMixin",
-    "AnimationStateContextMixin",
-    "GunAnimationStateContextAccessor",
     "HumanoidOffhandRenderMixin",
-    "InnerThirdPersonManagerMixin",
-    "MixinEaeYsmAnimation",
     "EntityBulletRendererMixin"
   ],
   "injectors": {

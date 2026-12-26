@@ -30,6 +30,11 @@ public final class BulletModelHandler {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof EntityKineticBullet bullet)) {
             return;
         }
+        // Directly-spawned effect bullets already carry an effect ammo id; never let the shot
+        // allowance / set_bullet bookkeeping touch (or discard) them.
+        if (com.taczcombatanims.combat.BulletEffectRegistry.of(bullet.getAmmoId()) != null) {
+            return;
+        }
         Player owner = shooterOf(bullet);
         if (owner == null) {
             return;
