@@ -15,9 +15,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * 手臂改由枪模型的 {@code lefthand_pos} / {@code righthand_pos} 定位组绘制
  * （{@code ArmRender}），从而跟随枪的动画（挥刀、出拳、换弹……）。
  */
-@Mixin(HumanoidModel.class)
+@Mixin(value = HumanoidModel.class, remap = false)
 public abstract class HumanoidModelArmMixin<T extends LivingEntity> {
-    @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"), require = 0)
+    @Inject(method = "m_6973_(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"), require = 0)
     private void ca$hideArmsForThirdPersonReplay(T entity, float limbSwing, float limbSwingAmount,
                                                 float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo ci) {
         Object self = this;

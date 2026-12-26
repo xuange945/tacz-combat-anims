@@ -1,12 +1,12 @@
 package com.taczcombatanims.mixin;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.tacz.guns.client.renderer.item.GunItemRendererWrapper;
-import com.tacz.guns.client.resource.GunDisplayInstance;
 import com.taczcombatanims.client.WeaponTransformApplier;
+import com.taczcombatanims.client.ThirdPersonArms;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -16,33 +16,26 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * After TaCZ has positioned the gun for the third person hand, bend the pose stack along the author
- * animation's {@code rightItem} / {@code leftItem} bone so the weapon follows the hand.
+ * 第三人称手持枪渲染时登记当前枪，供 {@code ArmRender} 判断是否画玩家手臂。
+ *
+ * <p>1.8.0 之前这里注的是旧版 TaCZ 的 {@code applyScaleTransform}——1023 版已改为
+ * {@code GunItemTransforms.apply}，注入点不存在（require = 0 静默失效），所以手臂功能完全没触发。
+ * 现在注到 {@code GunItemRendererWrapper#m_108829_(renderByItem)} 的 HEAD / RETURN。
  */
 @Mixin(value = GunItemRendererWrapper.class, remap = false)
 public class GunItemRendererWrapperMixin {
-    @Inject(
-            method = "lambda$renderByItem$6",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lcom/tacz/guns/client/renderer/item/GunItemRendererWrapper;applyScaleTransform(Lnet/minecraft/world/item/ItemDisplayContext;Lcom/tacz/guns/client/resource/pojo/TransformScale;Lcom/mojang/blaze3d/vertex/PoseStack;)V",
-                    shift = At.Shift.AFTER),
-            remap = false,
-            require = 0)
-    private static void ca$applyWeaponBoneTransform(ItemDisplayContext transformType, PoseStack poseStack,
-                                                    MultiBufferSource buffer, int packedLight, int packedOverlay,
-                                                    ItemStack stack, GunDisplayInstance display, CallbackInfo ci) {
-        if (transformType != ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
-                && transformType != ItemDisplayContext.THIRD_PERSON_LEFT_HAND) {
-            return;
+    @Inject(method = "m_108829_", at = @At("HEAD"), remap = false, require = 0)
+    private static void ca$beginThirdPerson(ItemStack stack, ItemDisplayContext context, PoseStack poseStack,
+                                            MultiBufferSource buffer, int light, int overlay, CallbackInfo ci) {
+        if (context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
+                || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND) {
+            ThirdPersonArms.begin(stack);
         }
-        AbstractClientPlayer player = Minecraft.getInstance().player;
-        if (player == null) {
-            return;
-        }
-        HumanoidArm arm = transformType == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
-                ? HumanoidArm.LEFT : HumanoidArm.RIGHT;
-        WeaponTransformApplier.apply(poseStack, player, stack, arm);
-        com.taczcombatanims.client.ThirdPersonArms.begin(stack);
+    }
+
+    @Inject(method = "m_108829_", at = @At("RETURN"), remap = false, require = 0)
+    private static void ca$endThirdPerson(ItemStack stack, ItemDisplayContext context, PoseStack poseStack,
+                                          MultiBufferSource buffer, int light, int overlay, CallbackInfo ci) {
+        ThirdPersonArms.clear();
     }
 }
