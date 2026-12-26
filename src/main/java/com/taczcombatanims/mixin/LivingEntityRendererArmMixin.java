@@ -1,6 +1,7 @@
 package com.taczcombatanims.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import org.joml.Matrix4f;
 import com.taczcombatanims.client.ThirdPersonArms;
 import com.taczcombatanims.client.ThirdPersonGunRig;
 import net.minecraft.client.model.PlayerModel;
@@ -34,7 +35,8 @@ public abstract class LivingEntityRendererArmMixin {
             if (self instanceof LivingEntityRenderer<?, ?> renderer) {
                 Object model = renderer.getModel();
                 if (model instanceof PlayerModel<?> playerModel && ThirdPersonArms.canReplay(player.getMainHandItem())) {
-                    ThirdPersonGunRig.solveArms(playerModel, player, partialTick);
+                    ThirdPersonGunRig.solveArms(playerModel, player, partialTick,
+                            new Matrix4f(poseStack.last().pose()));
                 }
             }
         } catch (Throwable ignored) {

@@ -9,6 +9,7 @@ import com.tacz.guns.client.resource.GunDisplayInstance;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
@@ -18,39 +19,46 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 第三人称「回放第一人称枪动画」的骨架：
- *
+ * 第三人称「回放第一人称枪动画」的骨架（移植自 tacz_first_to_third）：
  * <ol>
- *   <li>枪不再挂在原版手上：按玩家朝向/俯仰 + 固定胸前锚点摆到面前；</li>
- *   <li>从枪模型动画后的 {@code lefthand_pos} / {@code righthand_pos} 握把节点取位置；</li>
- *   <li>用 {@link ArmFit} 把玩家两条真实手臂摆过去（不再是隐藏手臂画两条假的）。</li>
+ *   <li>枪按参考 mod 的 gunScale / toHead 变换摆到角色身前；</li>
+ *   <li>用 armFrame（root⁻¹ · gunMatrix · Rz(π) · Translate(shoulderPivot)）把握把节点
+ *       变换到「手臂局部坐标系」；</li>
+ *   <li>握把目标 = armFrame · HOLD(0,0.625,0)，肩点 = 目标 − 0.75·armFrame·(0,1,0)；</li>
+ *   <li>交给 {@link ArmFit} 写入真实 PlayerModel 手臂。</li>
  * </ol>
  */
 public final class ThirdPersonGunRig {
     private ThirdPersonGunRig() {
     }
 
-    /** 枪在玩家模型空间里的锚点（模型格，y 向下为正）。右手持枪时 x 负方向是玩家右侧。 */
+    /** 参考 mod HandRig.HOLD。 */
+    private static final Vector3f HOLD = new Vector3f(0.0F, 0.625F, 0.0F);
     private static final Vector3f SHOULDER_RIGHT = new Vector3f(-0.3125F, 0.125F, 0.0F);
     private static final Vector3f SHOULDER_LEFT = new Vector3f(0.3125F, 0.125F, 0.0F);
+    private static final float GUN_SCALE = 0.605F;
 
-    /** 把枪摆到模型空间胸前并朝向玩家看向的方向（贴到当前 PoseStack 上）。 */
+    /** 把枪摆到模型空间（贴到当前 PoseStack 上）。 */
     public static void applyGunTransform(PoseStack ps, AbstractClientPlayer player, float partialTick) {
-        float yawDiff = Mth.rotLerp(partialTick, player.yHeadRotO, player.yHeadRot)
-                - Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
-        float pitch = Mth.lerp(partialTick, player.xRotO, player.getXRot());
-        // 参考 tacz_first_to_third：枪模型按枪的 3P 缩放 0.605，
-        // 头部/身体偏航 → 俯仰 → 翻转 → 平移到胸口高度 → 绕 Z 转 180。
-        ps.scale(0.605F, 0.605F, 0.605F);
-        ps.mulPose(Axis.YP.rotationDegrees(yawDiff));
-        ps.mulPose(Axis.XP.rotationDegrees(pitch));
+        ps.scale(GUN_SCALE, GUN_SCALE, GUN_SCALE);
+        ps.mulPose(Axis.YP.rotationDegrees(yawDiff(player, partialTick)));
+        ps.mulPose(Axis.XP.rotationDegrees(pitch(player, partialTick)));
         ps.scale(-1.0F, -1.0F, 1.0F);
         ps.translate(0.0F, 1.5F, 0.0F);
         ps.mulPose(Axis.ZP.rotationDegrees(180.0F));
     }
 
-    /** 把玩家两条手臂摆向枪的握把。 */
-    public static void solveArms(PlayerModel<?> model, AbstractClientPlayer player, float partialTick) {
+    private static float yawDiff(AbstractClientPlayer player, float partialTick) {
+        return Mth.rotLerp(partialTick, player.yHeadRotO, player.yHeadRot)
+                - Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
+    }
+
+    private static float pitch(AbstractClientPlayer player, float partialTick) {
+        return Mth.lerp(partialTick, player.xRotO, player.getXRot());
+    }
+
+    /** root = 渲染玩家时的 PoseStack 根矩阵（LivingEntityRenderer 中设完变换后的矩阵）。 */
+    public static void solveArms(PlayerModel<?> model, AbstractClientPlayer player, float partialTick, Matrix4f root) {
         ItemStack stack = player.getMainHandItem();
         if (!ThirdPersonArms.canReplay(stack)) {
             return;
@@ -65,19 +73,50 @@ public final class ThirdPersonGunRig {
         }
         PoseStack gunPose = new PoseStack();
         applyGunTransform(gunPose, player, partialTick);
+        Matrix4f gunLocal = gunPose.last().pose();
+        Matrix4f gunMatrix = new Matrix4f(root).mul(gunLocal);
 
-        Vector3f rightGrip = nodePosition(gun, "righthand_pos", gunPose);
-        if (rightGrip != null) {
-            ArmFit.lay(model.rightArm, model.rightSleeve, SHOULDER_RIGHT, rightGrip, null, null, 0.0F, 0.0F);
+        HumanoidArm mainArm = player.getMainArm();
+        solveArm(model, player, mainArm, gun, gunMatrix, root);
+        solveArm(model, player, mainArm.getOpposite(), gun, gunMatrix, root);
+    }
+
+    private static void solveArm(PlayerModel<?> model, AbstractClientPlayer player, HumanoidArm arm,
+                                 BedrockGunModel gun, Matrix4f gunMatrix, Matrix4f root) {
+        boolean right = arm == HumanoidArm.RIGHT;
+        String nodeName = right ? "righthand_pos" : "lefthand_pos";
+        Matrix4f gripMatrix = nodeMatrix(gun, nodeName, gunMatrix);
+        if (gripMatrix == null) {
+            return;
         }
-        Vector3f leftGrip = nodePosition(gun, "lefthand_pos", gunPose);
-        if (leftGrip != null) {
-            ArmFit.lay(model.leftArm, model.leftSleeve, SHOULDER_LEFT, leftGrip, null, null, 0.0F, 0.0F);
+        ModelPart part = right ? model.rightArm : model.leftArm;
+        ModelPart sleeve = right ? model.rightSleeve : model.leftSleeve;
+        // 固定肩部 pivot（单位像素，同 HumanoidModel 初始 PartPose）；不能用 part.x/y/z，
+        // 因为 ArmFit 上一帧已经把 x/y/z 改成摆臂后的位置了。
+        Vector3f pivot = right ? new Vector3f(-5.0F, 2.0F, 0.0F) : new Vector3f(5.0F, 2.0F, 0.0F);
+        Matrix4f frame = armFrame(gripMatrix, root, pivot);
+        Vector3f target = frame.transformPosition(new Vector3f(HOLD));
+        Vector3f dir = frame.transformDirection(new Vector3f(0.0F, 1.0F, 0.0F));
+        if (!finite(target) || !finite(dir) || dir.lengthSquared() <= 1.0E-8F) {
+            return;
         }
+        dir.normalize();
+        // ArmSwing.solve（默认不摆臂）: 肩 = 目标 - 0.75 * 方向
+        Vector3f shoulder = new Vector3f(target).fma(-0.75F, dir);
+        ArmFit.lay(part, sleeve, shoulder, target, null, null, 0.0F, 0.0F);
+    }
+
+    /** 参考 HandRig.armFrame：root⁻¹ · matrix · Rz(π) · Translate(pivot/16)。 */
+    private static Matrix4f armFrame(Matrix4f matrix, Matrix4f root, Vector3f pivot) {
+        Matrix4f frame = new Matrix4f(root).invert();
+        frame.mul(matrix);
+        frame.rotateZ((float) Math.PI);
+        frame.translate(pivot.x / 16.0F, pivot.y / 16.0F, pivot.z / 16.0F);
+        return frame;
     }
 
     @Nullable
-    private static Vector3f nodePosition(BedrockGunModel gun, String name, PoseStack base) {
+    public static Matrix4f nodeMatrix(BedrockGunModel gun, String name, Matrix4f base) {
         BedrockPart node = gun.getNode(name);
         if (node == null) {
             return null;
@@ -87,10 +126,14 @@ public final class ThirdPersonGunRig {
             chain.add(p);
         }
         PoseStack ps = new PoseStack();
-        ps.last().pose().set(base.last().pose());
+        ps.last().pose().set(base);
         for (int i = chain.size() - 1; i >= 0; i--) {
             chain.get(i).translateAndRotateAndScale(ps);
         }
-       return ps.last().pose().getTranslation(new Vector3f());
+        return new Matrix4f(ps.last().pose());
+    }
+
+    private static boolean finite(Vector3f v) {
+        return Float.isFinite(v.x) && Float.isFinite(v.y) && Float.isFinite(v.z);
     }
 }
