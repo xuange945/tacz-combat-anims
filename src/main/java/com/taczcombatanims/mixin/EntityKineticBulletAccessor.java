@@ -16,4 +16,10 @@ public interface EntityKineticBulletAccessor {
 
     @Accessor(value = "ammoId", remap = false)
     ResourceLocation ca$getAmmoId();
+
+    @Accessor(value = "life", remap = false)
+    void ca$setLife(int life);
+
+    @Accessor(value = "damageModifier", remap = false)
+    void ca$setDamageModifier(float damageModifier);
 }

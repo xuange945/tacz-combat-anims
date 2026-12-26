@@ -68,10 +68,15 @@ public final class BulletModelHandler {
             ((EntityKineticBulletAccessor) bullet).ca$setAmmoId(ammoId);
             // 特效子弹：fixed 模式让它停在原地（不飞行、不碰撞），靠生命周期自然消失
             var effect = com.taczcombatanims.combat.BulletEffectRegistry.of(ammoId);
-            if (effect != null && effect.mode() == com.taczcombatanims.combat.BulletEffectRegistry.Mode.FIXED) {
+            if (effect != null) {
+                // 特效子弹：无论 fixed / follow 都不飞行、不碰撞、不造成伤害；
+                // 实际存在时间用特效表里的 life_ticks（12 秒 = 240 tick 之类）。
+                EntityKineticBulletAccessor accessor = (EntityKineticBulletAccessor) bullet;
                 bullet.setDeltaMovement(Vec3.ZERO);
                 bullet.setNoGravity(true);
                 bullet.noPhysics = true;
+                accessor.ca$setLife(effect.lifeTicks());
+                accessor.ca$setDamageModifier(0.0F);
             }
         } catch (Throwable t) {
             TaCZCombatAnims.LOGGER.warn("[TaCZ Combat Anims] failed to swap the bullet model", t);
