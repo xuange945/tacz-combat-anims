@@ -25,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = GunItemRendererWrapper.class, remap = false)
 public class GunItemRendererWrapperMixin {
     @Inject(method = "m_108829_", at = @At("HEAD"), remap = false, require = 0)
-    private static void ca$beginThirdPerson(ItemStack stack, ItemDisplayContext context, PoseStack poseStack,
+    private void ca$beginThirdPerson(ItemStack stack, ItemDisplayContext context, PoseStack poseStack,
                                             MultiBufferSource buffer, int light, int overlay, CallbackInfo ci) {
         if (context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
                 || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND) {
@@ -34,7 +34,7 @@ public class GunItemRendererWrapperMixin {
     }
 
     @Inject(method = "m_108829_", at = @At("RETURN"), remap = false, require = 0)
-    private static void ca$endThirdPerson(ItemStack stack, ItemDisplayContext context, PoseStack poseStack,
+    private void ca$endThirdPerson(ItemStack stack, ItemDisplayContext context, PoseStack poseStack,
                                           MultiBufferSource buffer, int light, int overlay, CallbackInfo ci) {
         ThirdPersonArms.clear();
     }
