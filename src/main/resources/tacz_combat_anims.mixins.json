@@ -11,7 +11,9 @@
   "client": [
     "BedrockGunModelLegMixin",
     "HumanoidOffhandRenderMixin",
-    "EntityBulletRendererMixin"
+    "EntityBulletRendererMixin",
+    "TaczThirdPersonPoseMixin",
+    "TaczThirdPersonAnimMixin"
   ],
   "injectors": {
     "defaultRequire": 0
