@@ -3,11 +3,10 @@ package com.taczcombatanims.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.taczcombatanims.TaCZCombatAnims;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -16,18 +15,14 @@ import net.minecraft.world.entity.HumanoidArm;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 在枪模型的手部定位组处画玩家自己的手臂（玩家皮肤）。
- *
- * <p>和 {@link PlayerLegRenderer} 一样：读本地玩家皮肤、用烘焙的原版 {@link PlayerModel} 画一只手臂。
- * 不同点是这条手臂是在第三人称（手持枪渲染）里调用的，所以调用方（{@code ArmRender}）只在
- * 第三人称上下文调用它。
+ * 在枪模型的手部定位组处画玩家的手臂（皮肤取自正在渲染的玩家）。
  */
 public final class PlayerArmRenderer {
     @Nullable
     private static PlayerModel model;
     private static boolean bakeFailed;
-    private static boolean renderDisabled;
-    private static final java.util.concurrent.atomic.AtomicBoolean warned =
+    private static boolean disabled;
+    private static final java.util.concurrent.atomic.AtomicBoolean WARNED =
             new java.util.concurrent.atomic.AtomicBoolean(false);
 
     private PlayerArmRenderer() {
@@ -35,56 +30,43 @@ public final class PlayerArmRenderer {
 
     @Nullable
     private static PlayerModel model() {
-        if (model != null) {
+        if (model != null || bakeFailed) {
             return model;
-        }
-        if (bakeFailed) {
-            return null;
         }
         try {
             ModelPart root = Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.PLAYER);
             PlayerModel baked = new PlayerModel(root, false);
             baked.setAllVisible(false);
             model = baked;
-            return baked;
         } catch (Throwable t) {
             bakeFailed = true;
             TaCZCombatAnims.LOGGER.warn("[TaCZ Combat Anims] cannot bake the player model for arm rendering", t);
-            return null;
         }
+        return model;
     }
 
-    public static void render(HumanoidArm arm, PoseStack poseStack, int light, MultiBufferSource buffers) {
-        if (renderDisabled) {
+    public static void render(AbstractClientPlayer player, HumanoidArm arm, PoseStack poseStack,
+                              int light, MultiBufferSource buffers) {
+        if (disabled || player == null) {
             return;
         }
         try {
-            renderInner(arm, poseStack, light, buffers);
+            renderInner(player, arm, poseStack, light, buffers);
         } catch (Throwable t) {
-            renderDisabled = true;
-            if (warned.compareAndSet(false, true)) {
+            disabled = true;
+            if (WARNED.compareAndSet(false, true)) {
                 TaCZCombatAnims.LOGGER.warn(
                         "[TaCZ Combat Anims] third person arm rendering failed and has been disabled for this session", t);
             }
         }
     }
 
-    private static void renderInner(HumanoidArm arm, PoseStack poseStack, int light, MultiBufferSource buffers) {
-        LocalPlayer player = Minecraft.getInstance().player;
+    private static void renderInner(AbstractClientPlayer player, HumanoidArm arm, PoseStack poseStack,
+                                    int light, MultiBufferSource buffers) {
         PlayerModel baked = model();
-        if (player == null || baked == null) {
+        if (baked == null) {
             return;
         }
-        baked.young = false;
-        baked.crouching = false;
-        baked.riding = false;
-        baked.swimAmount = 0.0F;
-        baked.attackTime = 0.0F;
-        baked.leftArmPose = HumanoidModel.ArmPose.EMPTY;
-        baked.rightArmPose = HumanoidModel.ArmPose.EMPTY;
-        baked.setupAnim(player, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F);
-        baked.setAllVisible(false);
-
         boolean left = arm == HumanoidArm.LEFT;
         ModelPart part = left ? baked.leftArm : baked.rightArm;
         ModelPart sleeve = left ? baked.leftSleeve : baked.rightSleeve;
@@ -100,7 +82,8 @@ public final class PlayerArmRenderer {
             sleeve.xRot = 0.0F;
             sleeve.yRot = 0.0F;
             sleeve.zRot = 0.0F;
-            sleeve.render(poseStack, buffers.getBuffer(RenderType.entityTranslucent(skin)), light, OverlayTexture.NO_OVERLAY);
+            sleeve.render(poseStack, buffers.getBuffer(RenderType.entityTranslucent(skin)), light,
+                    OverlayTexture.NO_OVERLAY);
         }
         if (buffers instanceof MultiBufferSource.BufferSource source) {
             source.endBatch();

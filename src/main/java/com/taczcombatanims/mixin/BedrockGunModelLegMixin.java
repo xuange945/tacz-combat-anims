@@ -63,7 +63,7 @@ public class BedrockGunModelLegMixin {
                 inner = original.apply(part);
             } catch (Throwable ignored) {
             }
-            return new ArmRender(model, arm, inner);
+            return new ArmRender(arm, inner);
         });
     }
 }

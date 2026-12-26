@@ -13,7 +13,6 @@
     "BedrockGunModelLegMixin",
     "AnimationStateContextMixin",
     "GunAnimationStateContextAccessor",
-    "GunItemRendererWrapperMixin",
     "HumanoidOffhandRenderMixin",
     "InnerThirdPersonManagerMixin",
     "MixinEaeYsmAnimation",
