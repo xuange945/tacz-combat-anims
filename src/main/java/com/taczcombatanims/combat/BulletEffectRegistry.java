@@ -55,7 +55,7 @@ public final class BulletEffectRegistry {
     public record Effect(ResourceLocation texture, int frames, int columns, float fps,
                          float width, float height, int lifeTicks,
                          Mode mode, Angle angle, float[] offset, float roll, int fadeTicks,
-                         float[] tint) {
+                         float[] tint, boolean useAmmoModel) {
     }
 
     @Nullable
@@ -188,7 +188,10 @@ public final class BulletEffectRegistry {
                 }
             }
         }
-        return new Effect(tex, frames, columns, fps, width, height, lifeTicks, mode, angle, offset, roll, fade, tint);
+        boolean useAmmoModel = o.has("use_ammo_model") && o.get("use_ammo_model").isJsonPrimitive()
+                && o.get("use_ammo_model").getAsBoolean();
+        return new Effect(tex, frames, columns, fps, width, height, lifeTicks, mode, angle, offset, roll, fade, tint,
+                useAmmoModel);
     }
 
     private static int getInt(JsonObject o, String key, int def) {

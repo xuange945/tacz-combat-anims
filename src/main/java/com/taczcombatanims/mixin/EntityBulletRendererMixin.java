@@ -1,9 +1,13 @@
 package com.taczcombatanims.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.tacz.guns.client.renderer.entity.EntityBulletRenderer;
 import com.tacz.guns.entity.EntityKineticBullet;
+import com.tacz.guns.api.TimelessAPI;
+import com.tacz.guns.client.model.BedrockAmmoModel;
+import com.tacz.guns.client.resource.index.ClientAmmoIndex;
 import com.taczcombatanims.combat.BulletEffectRegistry;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -12,6 +16,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -90,6 +95,10 @@ public abstract class EntityBulletRendererMixin {
         // 当前 poseStack 的原点在子弹位置（EntityRenderer 已经平移过），补上差值
         poseStack.pushPose();
         poseStack.translate(worldPos.x - bulletPos.x, worldPos.y - bulletPos.y, worldPos.z - bulletPos.z);
+        if (effect.useAmmoModel()) {
+            // 子弹特效模型的薄片在水平面（XZ），先绕 X 立起来，再交给下面的朝向四元数
+            poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
+        }
 
         Quaternionf q = new Quaternionf();
         switch (effect.angle()) {
@@ -133,6 +142,19 @@ public abstract class EntityBulletRendererMixin {
         if (effect.fadeTicks() > 0) {
             float remain = effect.lifeTicks() - (bullet.tickCount + partialTicks);
             alpha = Math.max(0f, Math.min(1f, remain / effect.fadeTicks()));
+        }
+        if (effect.useAmmoModel()) {
+            ClientAmmoIndex index = TimelessAPI.getClientAmmoIndex(bullet.getAmmoId()).orElse(null);
+            if (index != null) {
+                BedrockAmmoModel ammoModel = index.getAmmoEntityModel();
+                ResourceLocation tex = index.getAmmoEntityTextureLocation();
+                if (ammoModel != null && tex != null) {
+                    ammoModel.render(poseStack, ItemDisplayContext.GROUND,
+                            RenderType.entityCutoutNoCull(tex), packedLight, OverlayTexture.NO_OVERLAY);
+                    poseStack.popPose();
+                    return;
+                }
+            }
         }
         int alphaByte = (int) (alpha * 255.0f);
         float[] tint = effect.tint();
