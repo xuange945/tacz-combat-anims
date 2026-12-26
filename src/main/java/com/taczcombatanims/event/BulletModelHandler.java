@@ -66,6 +66,13 @@ public final class BulletModelHandler {
         }
         try {
             ((EntityKineticBulletAccessor) bullet).ca$setAmmoId(ammoId);
+            // 特效子弹：fixed 模式让它停在原地（不飞行、不碰撞），靠生命周期自然消失
+            var effect = com.taczcombatanims.combat.BulletEffectRegistry.of(ammoId);
+            if (effect != null && effect.mode() == com.taczcombatanims.combat.BulletEffectRegistry.Mode.FIXED) {
+                bullet.setDeltaMovement(Vec3.ZERO);
+                bullet.setNoGravity(true);
+                bullet.noPhysics = true;
+            }
         } catch (Throwable t) {
             TaCZCombatAnims.LOGGER.warn("[TaCZ Combat Anims] failed to swap the bullet model", t);
         }

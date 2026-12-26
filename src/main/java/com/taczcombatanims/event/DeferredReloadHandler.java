@@ -46,7 +46,8 @@ public final class DeferredReloadHandler {
         if (pendingTicks < 0) {
             if (++idleTicks >= SELF_HEAL_INTERVAL) {
                 idleTicks = 0;
-                if (!CombatAnimRegistry.isLoaded() || !com.taczcombatanims.combat.DamageColorRegistry.isLoaded()) {
+                if (!CombatAnimRegistry.isLoaded() || !com.taczcombatanims.combat.DamageColorRegistry.isLoaded()
+                        || !com.taczcombatanims.combat.BulletEffectRegistry.isLoaded()) {
                     TaCZCombatAnims.LOGGER.warn(
                             "[TaCZ Combat Anims] registries are empty (combat={} color={}), rescanning from the client resource manager",
                             CombatAnimRegistry.size(), com.taczcombatanims.combat.DamageColorRegistry.size());
@@ -64,6 +65,7 @@ public final class DeferredReloadHandler {
             int before = CombatAnimRegistry.size();
             CombatAnimRegistry.reload(manager, null);
             com.taczcombatanims.combat.DamageColorRegistry.reload(manager, null);
+            com.taczcombatanims.combat.BulletEffectRegistry.reload(manager, null);
             CombatAnimationPlayer.reload(manager);
             int after = CombatAnimRegistry.size();
             if (after != before) {

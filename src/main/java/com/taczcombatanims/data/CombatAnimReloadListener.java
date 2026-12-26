@@ -23,6 +23,7 @@ public class CombatAnimReloadListener extends SimplePreparableReloadListener<Voi
     protected void apply(@NotNull Void unused, @NotNull ResourceManager manager, @NotNull ProfilerFiller profiler) {
         CombatAnimRegistry.reload(manager, profiler);
         DamageColorRegistry.reload(manager, profiler);
+        com.taczcombatanims.combat.BulletEffectRegistry.reload(manager, profiler);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             profiler.push("TaCZCombatAnims/player_anim");
             CombatAnimationPlayer.reload(manager);

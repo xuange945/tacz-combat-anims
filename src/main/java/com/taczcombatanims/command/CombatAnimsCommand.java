@@ -174,6 +174,7 @@ public final class CombatAnimsCommand {
                 ResourceManager manager = Minecraft.getInstance().getResourceManager();
                 CombatAnimRegistry.reload(manager, null);
             com.taczcombatanims.combat.DamageColorRegistry.reload(manager, null);
+                com.taczcombatanims.combat.BulletEffectRegistry.reload(manager, null);
                 CombatAnimationPlayer.reload(manager);
                 TaCZCombatAnims.LOGGER.info("[TaCZ Combat Anims] reloaded on the client thread: {} configs",
                         CombatAnimRegistry.size());
