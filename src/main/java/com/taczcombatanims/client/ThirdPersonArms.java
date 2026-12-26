@@ -16,6 +16,7 @@ import org.jetbrains.annotations.Nullable;
 public final class ThirdPersonArms {
     @Nullable
     private static volatile AbstractClientPlayer currentPlayer;
+    private static volatile float partialTick;
 
     private ThirdPersonArms() {
     }
@@ -30,6 +31,19 @@ public final class ThirdPersonArms {
         return currentPlayer;
     }
 
+    public static void setPartialTick(float tick) {
+        partialTick = tick;
+    }
+
+    public static float currentPartialTick() {
+        return partialTick;
+    }
+
+    /** 这把枪可以走第三人称回放（近战枪 + 模型有手部定位组）。 */
+    public static boolean canReplay(@Nullable ItemStack stack) {
+        return isReplayGun(stack) && GunModelProbe.hasArmLocators(stack);
+    }
+
     /** 当前正在渲染的枪是不是启用了本功能的近战枪。 */
     public static boolean isReplayGun(@Nullable ItemStack stack) {
         return stack != null && !stack.isEmpty() && CombatAnimRegistry.isMeleeWeaponItem(stack);
@@ -40,15 +54,5 @@ public final class ThirdPersonArms {
         return player != null
                 && isReplayGun(player.getMainHandItem())
                 && GunModelProbe.hasArmLocators(player.getMainHandItem());
-    }
-
-    /** 渲染该玩家时是否应该隐藏玩家模型自带的手臂。 */
-    public static boolean shouldHideArms(AbstractClientPlayer player) {
-        if (!canDrawArms(player)) {
-            return false;
-        }
-        // 第一人称视角下自己：本地玩家模型不画 3P 身体，第一人称手由 TaCZ 画
-        Minecraft mc = Minecraft.getInstance();
-        return !(player == mc.player && mc.options.getCameraType().isFirstPerson());
     }
 }

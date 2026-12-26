@@ -18,6 +18,7 @@ public abstract class PlayerRendererArmsMixin {
     private void ca$beginPlayer(AbstractClientPlayer player, float yaw, float partialTick, PoseStack poseStack,
                                 MultiBufferSource buffer, int light, CallbackInfo ci) {
         ThirdPersonArms.beginPlayer(player);
+        ThirdPersonArms.setPartialTick(partialTick);
     }
 
     @Inject(method = "m_7392_(Lnet/minecraft/client/player/AbstractClientPlayer;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
