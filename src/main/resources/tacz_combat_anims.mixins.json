@@ -20,8 +20,7 @@
     "PlayerRendererArmsMixin",
     "GunItemRendererWrapperMixin",
     "ItemInHandLayerMixin",
-    "LivingEntityRendererArmMixin",
-    "AnimateGeoItemRendererMixin"
+    "LivingEntityRendererArmMixin"
   ],
   "injectors": {
     "defaultRequire": 0

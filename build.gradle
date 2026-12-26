@@ -78,6 +78,7 @@ dependencies {
     // method names are not obfuscated, only the vanilla methods it calls internally are) and is
     // deobfuscated for the dev runtime so runClient can actually load it.
     compileOnly files('libs/tacz-1.0.jar')
+    compileOnly files('libs/simplebedrockmodel.jar')
     runtimeOnly fg.deobf('local:tacz:1.0')
 
     // LuaJ is what TaCZ's gun pack sandbox runs on. TaCZ jarjars it, so at runtime the classes are
