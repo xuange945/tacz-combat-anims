@@ -28,6 +28,9 @@ public final class ArmRender implements IFunctionalRenderer {
         this.original = original;
     }
 
+    private static final java.util.concurrent.atomic.AtomicBoolean LOGGED_DRAW = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static final java.util.concurrent.atomic.AtomicBoolean LOGGED_GATE = new java.util.concurrent.atomic.AtomicBoolean(false);
+
     @Override
     public void render(PoseStack poseStack, VertexConsumer buffer, ItemDisplayContext context, int light, int overlay) {
         if (context.firstPerson()) {
@@ -40,7 +43,19 @@ public final class ArmRender implements IFunctionalRenderer {
                 && context != ItemDisplayContext.THIRD_PERSON_LEFT_HAND) {
             return;
         }
-        if (!ThirdPersonArms.isReplayGun(ThirdPersonArms.currentGun())) {
+        boolean replay = ThirdPersonArms.isReplayGun(ThirdPersonArms.currentGun());
+        if (!replay) {
+            var cp = ThirdPersonArms.currentPlayer();
+            if (cp != null) {
+                replay = ThirdPersonArms.isReplayGun(cp.getMainHandItem());
+            }
+        }
+        if (!replay) {
+            if (LOGGED_GATE.compareAndSet(false, true)) {
+                com.taczcombatanims.TaCZCombatAnims.LOGGER.info(
+                        "[TaCZ Combat Anims] ArmRender 3P gate=false (context={}, currentGun={})",
+                        context, ThirdPersonArms.currentGun() == null ? "null" : ThirdPersonArms.currentGun().getItem());
+            }
             return;
         }
         try {
@@ -49,6 +64,10 @@ public final class ArmRender implements IFunctionalRenderer {
             stack.last().normal().mul(poseStack.last().normal());
             stack.mulPose(Axis.ZP.rotationDegrees(180.0F));
             MultiBufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+            if (LOGGED_DRAW.compareAndSet(false, true)) {
+                com.taczcombatanims.TaCZCombatAnims.LOGGER.info(
+                        "[TaCZ Combat Anims] ArmRender 3P draw arm={} context={}", arm, context);
+            }
             PlayerArmRenderer.render(arm, stack, light, buffers);
         } catch (Throwable ignored) {
             // 画手臂失败不影响枪渲染

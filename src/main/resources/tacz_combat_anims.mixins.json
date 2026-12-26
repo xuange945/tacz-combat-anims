@@ -18,7 +18,8 @@
     "InnerThirdPersonManagerMixin",
     "MixinEaeYsmAnimation",
     "EntityBulletRendererMixin",
-    "HumanoidModelArmMixin"
+    "HumanoidModelArmMixin",
+    "PlayerRendererArmsMixin"
   ],
   "injectors": {
     "defaultRequire": 0

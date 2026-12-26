@@ -17,12 +17,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(value = HumanoidModel.class, remap = false)
 public abstract class HumanoidModelArmMixin<T extends LivingEntity> {
+    private static final java.util.concurrent.atomic.AtomicBoolean LOGGED = new java.util.concurrent.atomic.AtomicBoolean(false);
+
     @Inject(method = "m_6973_(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"), require = 0)
     private void ca$hideArmsForThirdPersonReplay(T entity, float limbSwing, float limbSwingAmount,
                                                 float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo ci) {
         Object self = this;
         if (self instanceof PlayerModel<?> model && entity instanceof AbstractClientPlayer player
                 && ThirdPersonArms.shouldHideArms(player)) {
+            if (LOGGED.compareAndSet(false, true)) {
+                com.taczcombatanims.TaCZCombatAnims.LOGGER.info(
+                        "[TaCZ Combat Anims] third person arms hidden for {}", player.getName().getString());
+            }
             model.rightArm.visible = false;
             model.leftArm.visible = false;
             model.rightSleeve.visible = false;

@@ -17,6 +17,8 @@ import org.jetbrains.annotations.Nullable;
 public final class ThirdPersonArms {
     @Nullable
     private static volatile ItemStack currentGun;
+    @Nullable
+    private static volatile AbstractClientPlayer currentPlayer;
 
     private ThirdPersonArms() {
     }
@@ -27,6 +29,15 @@ public final class ThirdPersonArms {
 
     public static void clear() {
         currentGun = null;
+    }
+
+    public static void beginPlayer(@Nullable AbstractClientPlayer player) {
+        currentPlayer = player;
+    }
+
+    @Nullable
+    public static AbstractClientPlayer currentPlayer() {
+        return currentPlayer;
     }
 
     @Nullable
@@ -42,6 +53,10 @@ public final class ThirdPersonArms {
     /** 渲染该玩家时是否应该隐藏玩家模型自带的手臂（改由定位组画）。 */
     public static boolean shouldHideArms(AbstractClientPlayer player) {
         if (player == null || !isReplayGun(player.getMainHandItem())) {
+            return false;
+        }
+        // 模型里没有手部定位组的枪不隐藏（否则手臂消失、又画不出来）
+        if (!GunModelProbe.hasArmLocators(player.getMainHandItem())) {
             return false;
         }
         // 第一人称视角下自己：本地玩家模型不会被画成 3P 身体（第一人称手由 TaCZ 画）
