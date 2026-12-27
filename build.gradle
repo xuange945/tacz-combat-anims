@@ -78,27 +78,16 @@ dependencies {
     // TaCZ is a hard dependency. The jar is referenced directly for compilation (its own class and
     // method names are not obfuscated, only the vanilla methods it calls internally are) and is
     // deobfuscated for the dev runtime so runClient can actually load it.
-    // Target the exact TaCZ build the player runs (1023-073959). Its client API (MultiBufferSource
-    // model rendering, ThirdPersonMuzzleParticleManager, ...) is what tacz_first_to_third is built on.
+    // Required file: libs/tacz-1023-1.0.jar (TaCZ 1.20.1 build 1023-073959, NOT tracked in git).
     compileOnly files('libs/tacz-1023-1.0.jar')
+    // simplebedrockmodel: TaCZ 的 AnimateGeoItemRenderer 继承自它，javac 需要它来解析超接口
     compileOnly files('libs/simplebedrockmodel.jar')
     runtimeOnly fg.deobf('local:tacz-1023:1.0')
 
-    // LuaJ is what TaCZ's gun pack sandbox runs on. TaCZ jarjars it, so at runtime the classes are
-    // already there; compilation needs the exact same build (3.0.8-figura) on the classpath.
+    // LuaJ 3.0.8 is what TaCZ's gun pack sandbox runs on. TaCZ jarjars it, so at runtime the classes
+    // are already there; compilation needs the same build on the classpath.
+    // Required files: libs/luaj-core.jar, libs/luaj-jse.jar (NOT tracked in git).
     compileOnly files('libs/luaj-core.jar', 'libs/luaj-jse.jar')
-
-    // Mixin Extras ships with Forge/TaCZ at runtime; needed only to compile annotations if we use them
-    compileOnly files('libs/mixinextras.jar')
-
-    // Player Animator and Yes Steve Model are SOFT dependencies: every reference is confined to a
-    // compat class that is only touched after a ModList check, and the mixins targeting them use
-    // require = 0. They are on the dev runtime classpath so both integrations can be tested.
-    compileOnly files('libs/playeranimator-1.0.jar')
-    runtimeOnly fg.deobf('local:playeranimator:1.0')
-
-    compileOnly files('libs/ysm-1.0.jar')
-    runtimeOnly fg.deobf('local:ysm:1.0')
 }
 
 tasks.named('processResources', ProcessResources).configure {

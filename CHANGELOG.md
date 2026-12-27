@@ -1,5 +1,17 @@
 # 更新日志
 
+## 1.9.9 — 天杀星刀全技能 / 25 弹丸 / 特效按角度生成
+
+- 天杀星刀（`limbus:tianshaxingdao`）完整实现六个技能组：挥砍 / 涂抹 / 泼洒 / 描绘 / 天杀 / 强化三技能，
+  逐段命中时间、伤害、击退、位移、强制击杀按动画时间表执行；每段攻击 25 颗弹丸，`calcSpread` 沿特效角度铺成扇面。
+- 特效子弹：`ca.spawn_fx(api, ammoId[, angle])` 在服务器端直接生成原地不动的 `EntityKineticBullet`，
+  零伤害、无重力、无碰撞，朝向玩家右方，仰俯角取固定角度（抬头为正），寿命取 `bullet_effects.json` 的 `life_ticks`。
+- 新增 `ca.force_kill`；特效表双端注册重载；特效子弹 tick 冻结。
+- 更新资源：天杀星刀新模型/贴图（含 `_n`/`_s`）、hud/slot/ammo_slot、20 个技能音效、完整 24 段动画及音效引用修正。
+- 1.9.8：禁用 TaCZ 自带第三人称姿态与 Player Animator 动画。
+- 1.9.6：第三人称枪械回放 + 手臂 IK 从 `tacz_first_to_third` 移植（GPL-3.0），替代旧版动作层。
+- 1.9.7：移除旧版 `*_combat.json` 第三人称动作映射、Player Animator / YSM 动画桥接与旧配置文件。
+
 版本号规则见 `README.md` §3（语义化 `MAJOR.MINOR.PATCH`）。
 `1.1.x` 是内部开发流水号，**1.2.0 是首次公开发布**。
 

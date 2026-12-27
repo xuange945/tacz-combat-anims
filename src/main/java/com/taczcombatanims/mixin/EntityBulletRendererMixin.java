@@ -58,9 +58,8 @@ public abstract class EntityBulletRendererMixin {
             }
             if (LOGGED_DRAW.add(ammoId.getPath())) {
                 com.taczcombatanims.TaCZCombatAnims.LOGGER.info(
-                        "[BulletEffect] client rendering effect bullet: ammo={} owner={} tick={} yaw={} xRot={}",
-                        ammoId, bullet.getOwner() == null ? "null" : bullet.getOwner().getName().getString(),
-                        bullet.tickCount, bullet.getYRot(), bullet.getXRot());
+                        "[BulletEffect] client rendering effect bullet: ammo={} owner={} tick={}",
+                        ammoId, bullet.getOwner() == null ? "null" : bullet.getOwner().getName().getString(), bullet.tickCount);
             }
             renderEffect(bullet, effect, partialTicks, poseStack, buffer, packedLight);
             ci.cancel();
@@ -82,17 +81,11 @@ public abstract class EntityBulletRendererMixin {
                 BedrockAmmoModel ammoModel = index.getAmmoEntityModel();
                 ResourceLocation tex = index.getAmmoEntityTextureLocation();
                 if (ammoModel != null && tex != null) {
-                    // 恢复为「按出生时的玩家朝向固定在世界里」的摆放（不跟随镜头）：
-                    // 面片立起来 + 在面片平面内按固定角度旋转（正角度 = 逆时针/向左）。
-                    // 78° 的特效按需求额外向左转 90°。
-                    float angle = -bullet.getXRot();
-                    if (Math.abs(angle - 78.0F) < 0.01F) {
-                        angle += 90.0F;
-                    }
+                    // 子弹实体朝向玩家右方（yaw + 90），固定仰俯角为抬头正/低头负：
+                    // 基准姿态 -> 绕本地 X 轴倾斜（entity xRot = -pitch）。
                     poseStack.pushPose();
                     poseStack.mulPose(Axis.YP.rotationDegrees(270.0F - bullet.getYRot()));
-                    poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
-                    poseStack.mulPose(Axis.YP.rotationDegrees(angle));
+                    poseStack.mulPose(Axis.XP.rotationDegrees(-bullet.getXRot()));
                     ammoModel.render(poseStack, ItemDisplayContext.GROUND,
                             RenderType.entityCutoutNoCull(tex), packedLight, OverlayTexture.NO_OVERLAY);
                     poseStack.popPose();
