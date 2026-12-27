@@ -50,7 +50,7 @@ public final class EffectBulletSpawner {
         Vec3 forward = new Vec3(-Math.sin(yawRad), 0.0D, Math.cos(yawRad));
         Vec3 right = new Vec3(-Math.cos(yawRad), 0.0D, -Math.sin(yawRad));
         float[] offset = effect.offset();
-        // 实体出生点 = 玩家脚下 + [右, 上, 前]；当前 offset = [0, 0.9(腰间), 1.2(前方)]
+        // 实体出生点 = 玩家原点 (0,0,0) + offset（当前 offset = [0,0,0]）
         Vec3 pos = shooter.position()
                 .add(right.scale(offset[0]))
                 .add(0.0D, offset[1], 0.0D)

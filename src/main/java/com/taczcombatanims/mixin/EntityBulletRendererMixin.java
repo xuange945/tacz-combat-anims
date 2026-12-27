@@ -58,8 +58,9 @@ public abstract class EntityBulletRendererMixin {
             }
             if (LOGGED_DRAW.add(ammoId.getPath())) {
                 com.taczcombatanims.TaCZCombatAnims.LOGGER.info(
-                        "[BulletEffect] client rendering effect bullet: ammo={} owner={} tick={}",
-                        ammoId, bullet.getOwner() == null ? "null" : bullet.getOwner().getName().getString(), bullet.tickCount);
+                        "[BulletEffect] client rendering effect bullet: ammo={} owner={} tick={} yaw={} xRot={}",
+                        ammoId, bullet.getOwner() == null ? "null" : bullet.getOwner().getName().getString(),
+                        bullet.tickCount, bullet.getYRot(), bullet.getXRot());
             }
             renderEffect(bullet, effect, partialTicks, poseStack, buffer, packedLight);
             ci.cancel();
@@ -81,12 +82,21 @@ public abstract class EntityBulletRendererMixin {
                 BedrockAmmoModel ammoModel = index.getAmmoEntityModel();
                 ResourceLocation tex = index.getAmmoEntityTextureLocation();
                 if (ammoModel != null && tex != null) {
-                    // 特效面片始终朝向玩家正前方（垂直于玩家视线方向），
-                    // 固定角度 = 面片内旋转（抬头为正、低头为负）。
-                    // 子弹实体本身仍是 yaw = 玩家 yaw + 90、xRot = -angle（用于弹丸扇面等）。
+                    // 真正的镜头朝向面片（billboard）：先抵消 poseStack 里已经乘上的相机旋转，
+                    // 之后按相机坐标系摆放，无论第一/第三人称、往哪看都正对镜头。
+                    // 模型自身的 UV 是镜像的（贴图右方 = 模型 -X），scale(-1,1,1) 把它翻正。
+                    // 固定角度 = 面片内逆时针旋转（抬头为正、低头为负）。
                     float angle = -bullet.getXRot();
+                    Camera cam = Minecraft.getInstance().gameRenderer.getMainCamera();
+                    Quaternionf camInv = new Quaternionf()
+                            .rotationX((float) Math.toRadians(cam.getXRot()))
+                            .rotateY((float) Math.toRadians(cam.getYRot() + 180.0F));
+                    camInv.conjugate();
                     poseStack.pushPose();
-                    poseStack.mulPose(Axis.YP.rotationDegrees(270.0F - bullet.getYRot()));
+                    poseStack.mulPose(camInv);
+                    // 实体就在玩家原点时与第一人称镜头深度为 0，往前推 1 格保证可见
+                    poseStack.translate(0.0F, 0.0F, -1.0F);
+                    poseStack.scale(-1.0F, 1.0F, 1.0F);
                     poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
                     poseStack.mulPose(Axis.YP.rotationDegrees(angle));
                     ammoModel.render(poseStack, ItemDisplayContext.GROUND,
