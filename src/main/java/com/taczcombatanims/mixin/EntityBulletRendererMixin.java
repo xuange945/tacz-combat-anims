@@ -81,11 +81,14 @@ public abstract class EntityBulletRendererMixin {
                 BedrockAmmoModel ammoModel = index.getAmmoEntityModel();
                 ResourceLocation tex = index.getAmmoEntityTextureLocation();
                 if (ammoModel != null && tex != null) {
-                    // 子弹实体朝向玩家右方（yaw + 90），固定仰俯角为抬头正/低头负：
-                    // 基准姿态 -> 绕本地 X 轴倾斜（entity xRot = -pitch）。
+                    // 特效面片始终朝向玩家正前方（垂直于玩家视线方向），
+                    // 固定角度 = 面片内旋转（抬头为正、低头为负）。
+                    // 子弹实体本身仍是 yaw = 玩家 yaw + 90、xRot = -angle（用于弹丸扇面等）。
+                    float angle = -bullet.getXRot();
                     poseStack.pushPose();
                     poseStack.mulPose(Axis.YP.rotationDegrees(270.0F - bullet.getYRot()));
-                    poseStack.mulPose(Axis.XP.rotationDegrees(-bullet.getXRot()));
+                    poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
+                    poseStack.mulPose(Axis.YP.rotationDegrees(angle));
                     ammoModel.render(poseStack, ItemDisplayContext.GROUND,
                             RenderType.entityCutoutNoCull(tex), packedLight, OverlayTexture.NO_OVERLAY);
                     poseStack.popPose();
