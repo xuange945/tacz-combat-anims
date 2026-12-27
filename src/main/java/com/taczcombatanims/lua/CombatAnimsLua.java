@@ -103,6 +103,7 @@ public final class CombatAnimsLua {
             table.set("set_bullet", fn(CombatAnimsLua::setBullet));
             table.set("clear_bullet", fn(CombatAnimsLua::clearBullet));
             table.set("spawn_fx", fn(CombatAnimsLua::spawnFx));
+            table.set("force_kill", fn(CombatAnimsLua::forceKill));
 
             // ---- skill linking -----------------------------------------------------------
             table.set("find_partners", fn(CombatAnimsLua::findPartners));
@@ -506,7 +507,7 @@ public final class CombatAnimsLua {
         return LuaValue.valueOf(CombatAnimsApi.setBulletModel(self, ammoId, shots));
     }
 
-    /** ca.spawn_fx(api, ammoId): spawns a stationary, zero-damage TaCZ bullet entity for an effect. */
+    /** ca.spawn_fx(api, ammoId[, angle]): spawns a stationary, zero-damage TaCZ bullet entity. */
     private static Varargs spawnFx(Varargs args) {
         LivingEntity self = self(args);
         if (self == null) {
@@ -514,7 +515,21 @@ public final class CombatAnimsLua {
         }
         String id = args.arg(2).optjstring("");
         ResourceLocation ammoId = id.isEmpty() ? null : ResourceLocation.tryParse(id);
+        if (args.arg(3).isnumber()) {
+            return LuaValue.valueOf(com.taczcombatanims.combat.EffectBulletSpawner.spawn(
+                    self, ammoId, (float) args.arg(3).optdouble(0.0D)));
+        }
         return LuaValue.valueOf(com.taczcombatanims.combat.EffectBulletSpawner.spawn(self, ammoId));
+    }
+
+    /** ca.force_kill(api, target): kills the target ignoring armor (and invulnerability). */
+    private static Varargs forceKill(Varargs args) {
+        LivingEntity self = self(args);
+        LivingEntity target = living(args.arg(2));
+        if (self == null || target == null) {
+            return LuaValue.FALSE;
+        }
+        return LuaValue.valueOf(CombatAnimsApi.forceKill(self, target));
     }
 
     private static Varargs clearBullet(Varargs args) {

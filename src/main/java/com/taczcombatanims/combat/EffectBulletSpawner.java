@@ -28,6 +28,11 @@ public final class EffectBulletSpawner {
     }
 
     public static boolean spawn(LivingEntity shooter, @Nullable ResourceLocation ammoId) {
+        BulletEffectRegistry.Effect effect = ammoId == null ? null : BulletEffectRegistry.of(ammoId);
+        return spawn(shooter, ammoId, effect == null ? 0.0F : effect.pitch());
+    }
+
+    public static boolean spawn(LivingEntity shooter, @Nullable ResourceLocation ammoId, float angle) {
         if (shooter == null || ammoId == null) {
             return false;
         }
@@ -44,14 +49,15 @@ public final class EffectBulletSpawner {
         Vec3 look = shooter.getViewVector(1.0F);
         Vec3 right = new Vec3(-Math.cos(yawRad), 0.0D, -Math.sin(yawRad));
         float[] offset = effect.offset();
-        Vec3 pos = shooter.getEyePosition()
+        // 以玩家实体原点 (0,0,0) 为锚点；offset 默认 [0,0,0]
+        Vec3 pos = shooter.position()
                 .add(right.scale(offset[0]))
                 .add(0.0D, offset[1], 0.0D)
                 .add(look.scale(offset[2]));
 
         EntityKineticBullet bullet = new EntityKineticBullet(EntityKineticBullet.TYPE, level);
-        // yaw + 90: faces the player's right; xRot = -pitch so positive pitch looks up
-        bullet.moveTo(pos.x, pos.y, pos.z, yaw + 90.0F, -effect.pitch());
+        // yaw + 90: faces the player's right; xRot = -angle so positive angle looks up
+        bullet.moveTo(pos.x, pos.y, pos.z, yaw + 90.0F, -angle);
         bullet.setOwner(shooter);
         EntityKineticBulletAccessor accessor = (EntityKineticBulletAccessor) bullet;
         accessor.ca$setAmmoId(ammoId);
@@ -66,7 +72,7 @@ public final class EffectBulletSpawner {
         if (LOGGED.add(ammoId.getPath())) {
             TaCZCombatAnims.LOGGER.info(
                     "[BulletEffect] spawned effect bullet: ammo={} yaw={} pitch={} pos={} life={}",
-                    ammoId, yaw + 90.0F, effect.pitch(), pos, effect.lifeTicks());
+                    ammoId, yaw + 90.0F, angle, pos, effect.lifeTicks());
         }
         return true;
     }

@@ -818,6 +818,32 @@ public final class CombatAnimsApi {
         }
     }
 
+    /**
+     * Kills {@code target} outright, ignoring armor and invulnerability (vanilla generic_kill
+     * damage bypasses both). Falls back to clearing health + die() if the damage was refused.
+     */
+    public static boolean forceKill(@Nullable LivingEntity actor, @Nullable LivingEntity target) {
+        if (actor == null || target == null || actor.level().isClientSide() || target.level().isClientSide()) {
+            return false;
+        }
+        if (!target.isAlive()) {
+            return false;
+        }
+        DamageSource credited = actor instanceof Player player
+                ? actor.damageSources().playerAttack(player)
+                : actor.damageSources().mobAttack(actor);
+        target.invulnerableTime = 0;
+        try {
+            target.hurt(actor.damageSources().genericKill(), Float.MAX_VALUE);
+        } catch (Throwable ignored) {
+        }
+        if (target.isAlive()) {
+            target.setHealth(0.0F);
+            target.die(credited);
+        }
+        return !target.isAlive();
+    }
+
     /** Limits the current volley to {@code shots} projectiles (0 = unlimited). */
     public static boolean setShotCount(@Nullable LivingEntity entity, int shots) {
         if (entity == null) {
