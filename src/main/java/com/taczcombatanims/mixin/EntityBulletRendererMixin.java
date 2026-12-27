@@ -82,21 +82,15 @@ public abstract class EntityBulletRendererMixin {
                 BedrockAmmoModel ammoModel = index.getAmmoEntityModel();
                 ResourceLocation tex = index.getAmmoEntityTextureLocation();
                 if (ammoModel != null && tex != null) {
-                    // 真正的镜头朝向面片（billboard）：先抵消 poseStack 里已经乘上的相机旋转，
-                    // 之后按相机坐标系摆放，无论第一/第三人称、往哪看都正对镜头。
-                    // 模型自身的 UV 是镜像的（贴图右方 = 模型 -X），scale(-1,1,1) 把它翻正。
-                    // 固定角度 = 面片内逆时针旋转（抬头为正、低头为负）。
+                    // 恢复为「按出生时的玩家朝向固定在世界里」的摆放（不跟随镜头）：
+                    // 面片立起来 + 在面片平面内按固定角度旋转（正角度 = 逆时针/向左）。
+                    // 78° 的特效按需求额外向左转 90°。
                     float angle = -bullet.getXRot();
-                    Camera cam = Minecraft.getInstance().gameRenderer.getMainCamera();
-                    Quaternionf camInv = new Quaternionf()
-                            .rotationX((float) Math.toRadians(cam.getXRot()))
-                            .rotateY((float) Math.toRadians(cam.getYRot() + 180.0F));
-                    camInv.conjugate();
+                    if (Math.abs(angle - 78.0F) < 0.01F) {
+                        angle += 90.0F;
+                    }
                     poseStack.pushPose();
-                    poseStack.mulPose(camInv);
-                    // 实体就在玩家原点时与第一人称镜头深度为 0，往前推 1 格保证可见
-                    poseStack.translate(0.0F, 0.0F, -1.0F);
-                    poseStack.scale(-1.0F, 1.0F, 1.0F);
+                    poseStack.mulPose(Axis.YP.rotationDegrees(270.0F - bullet.getYRot()));
                     poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
                     poseStack.mulPose(Axis.YP.rotationDegrees(angle));
                     ammoModel.render(poseStack, ItemDisplayContext.GROUND,
