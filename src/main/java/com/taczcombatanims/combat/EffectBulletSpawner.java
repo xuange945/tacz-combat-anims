@@ -46,14 +46,15 @@ public final class EffectBulletSpawner {
 
         float yaw = shooter.getYRot();
         double yawRad = Math.toRadians(yaw);
-        Vec3 look = shooter.getViewVector(1.0F);
+        // 只取水平朝向：offset[2] 向前平移但不随抬头/低头改变高度（固定在腰间）
+        Vec3 forward = new Vec3(-Math.sin(yawRad), 0.0D, Math.cos(yawRad));
         Vec3 right = new Vec3(-Math.cos(yawRad), 0.0D, -Math.sin(yawRad));
         float[] offset = effect.offset();
-        // 以玩家实体原点 (0,0,0) 为锚点；offset 默认 [0,0,0]
+        // 实体出生点 = 玩家脚下 + [右, 上, 前]；当前 offset = [0, 0.9(腰间), 1.2(前方)]
         Vec3 pos = shooter.position()
                 .add(right.scale(offset[0]))
                 .add(0.0D, offset[1], 0.0D)
-                .add(look.scale(offset[2]));
+                .add(forward.scale(offset[2]));
 
         EntityKineticBullet bullet = new EntityKineticBullet(EntityKineticBullet.TYPE, level);
         // yaw + 90: faces the player's right; xRot = -angle so positive angle looks up
