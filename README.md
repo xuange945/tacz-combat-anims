@@ -16,7 +16,7 @@ bullet entities into stationary, zero-damage visual effects.
 | Forge | 47.x（开发基线 47.2.0）|
 | 硬依赖 | TaCZ 1.20.1 **build `1023-073959` 或 `1.2.0` / `1.2.0-hotfix2`**（1.1.8-hotfix2 不支持）|
 | 软依赖 | 无（YSM 玩家的模型不受影响；Player Animator / YSM 动画桥接已移除）|
-| 当前版本 | **1.9.10** |
+| 当前版本 | **1.9.11** |
 | 许可 | GNU GPL v3（见文末「许可与致谢」）|
 
 ---

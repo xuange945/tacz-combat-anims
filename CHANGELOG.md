@@ -1,5 +1,10 @@
 # 更新日志
 
+## 1.9.11 — 特效朝向回到 1.9.9 的表现
+
+- 撤销 1.9.10 的特效朝向翻转：面片倾斜方向改回 `rotX(-xRot)`（与 1.9.9 一致），其余参数不变。
+- 保留 1.9.10 的 TaCZ 1.2.0 / 1.2.0-hotfix2 兼容修复（`ScriptManagerMixin`）。
+
 ## 1.9.10 — 兼容 TaCZ 1.2.0-hotfix2；特效朝向改为朝前
 
 - **修复 TaCZ 1.2.0 / 1.2.0-hotfix2 启动崩溃**：`ScriptManagerMixin` 不再用 `@Shadow` 直接取 `globals` 字段
