@@ -85,7 +85,8 @@ public abstract class EntityBulletRendererMixin {
                     // 基准姿态 -> 绕本地 X 轴倾斜（entity xRot = -pitch）。
                     poseStack.pushPose();
                     poseStack.mulPose(Axis.YP.rotationDegrees(270.0F - bullet.getYRot()));
-                    poseStack.mulPose(Axis.XP.rotationDegrees(-bullet.getXRot()));
+                    // 只改朝向：倾斜方向反过来，0° 水平 → 90° 时法线指向玩家正前方（而不是朝后/朝玩家）
+                    poseStack.mulPose(Axis.XP.rotationDegrees(bullet.getXRot()));
                     ammoModel.render(poseStack, ItemDisplayContext.GROUND,
                             RenderType.entityCutoutNoCull(tex), packedLight, OverlayTexture.NO_OVERLAY);
                     poseStack.popPose();
