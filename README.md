@@ -14,9 +14,9 @@ bullet entities into stationary, zero-damage visual effects.
 |---|---|
 | Minecraft | 1.20.1 |
 | Forge | 47.x（开发基线 47.2.0）|
-| 硬依赖 | TaCZ 1.20.1 **build `1023-073959`**（`tacz-1.20.1-1023-073959-all.jar`）|
+| 硬依赖 | TaCZ 1.20.1 **build `1023-073959` 或 `1.2.0` / `1.2.0-hotfix2`**（1.1.8-hotfix2 不支持）|
 | 软依赖 | 无（YSM 玩家的模型不受影响；Player Animator / YSM 动画桥接已移除）|
-| 当前版本 | **1.9.9** |
+| 当前版本 | **1.9.10** |
 | 许可 | GNU GPL v3（见文末「许可与致谢」）|
 
 ---
@@ -222,14 +222,15 @@ ca.spawn_fx(api, "limbus:tianshaxing_fx_left", -30)  -- 不传第三个参数则
   第三人称姿态与 Player Animator 动画。
 - **特效系统**：1.9.7 起特效改为服务器端直接生成子弹实体；1.9.9 起支持按角度生成、`force_kill`、
   特效表双端重载。旧的 `ca.set_bullet` + `shootOnce` 生成方式仍可作为普通弹丸替换逻辑使用，但不再推荐用于特效。
-- 1.9.9 需要 TaCZ `1023-073959` 的客户端 API；1.1.8-hotfix2 不在本版本支持范围内。
+- 1.9.10 起同时支持 TaCZ `1023-073959` 与 `1.2.0` / `1.2.0-hotfix2`；`1.1.8-hotfix2` 不在支持范围内。
 
 ---
 
 ## 8. 兼容性与已知问题
 
-- **TaCZ 版本**：按 `1023-073959` 构建（使用其 `MultiBufferSource` 模型渲染、
-  `ThirdPersonMuzzleParticleManager` 等接口）。换 TaCZ 构建需要重新编译。
+- **TaCZ 版本**：同时支持 `1023-073959` 与 `1.2.0` / `1.2.0-hotfix2`（两者的客户端 API 与 mixin 目标一致；
+  `ScriptManager` 在 1.2.x 中改成每次重载创建新的 `Globals`，模组已同时兼容两种布局）。
+  `1.1.8-hotfix2` 缺少所需客户端 API，不支持。
 - **YSM**：只接管原版 `PlayerModel`；YSM 模型不受第三人称回放影响。YSM 下第一人称腿部仍然渲染玩家皮肤腿。
 - **Player Animator**：参考模组自带的 `PlayerAnimatorCompat` 仍可被玩家自身的 Player Animator 动画触发，
   但 TaCZ 枪包通过 `AnimationManager` 触发的第三人称动画已被禁用。本版本不再提供旧版「枪包动画 → Player Animator/YSM」桥接。
@@ -261,7 +262,7 @@ ca.spawn_fx(api, "limbus:tianshaxing_fx_left", -30)  -- 不传第三个参数则
 
 | 文件名 | 来源 |
 |---|---|
-| `libs/tacz-1023-1.0.jar` | TaCZ 1.20.1 build `1023-073959` 的 `tacz-1.20.1-1023-073959-all.jar` |
+| `libs/tacz-1023-1.0.jar` | TaCZ 1.20.1 build `1023-073959` 的 `tacz-1.20.1-1023-073959-all.jar`（也可以换成 `tacz-forge-1.20.1-1.2.0-hotfix2.jar` 并把 `build.gradle` 里的文件名改掉）|
 | `libs/luaj-core.jar`、`libs/luaj-jse.jar` | LuaJ 3.0.8（TaCZ 内置的同一版本）|
 | `libs/simplebedrockmodel.jar` | 从 TaCZ 1023 jar 中提取的 `simplebedrockmodel` 类（`com.github.mcmodderanchor.simplebedrockmodel.*`；TaCZ 的 `AnimateGeoItemRenderer` 继承它，编译需要）|
 

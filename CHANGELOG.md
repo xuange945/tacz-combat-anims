@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.9.10 — 兼容 TaCZ 1.2.0-hotfix2；特效朝向改为朝前
+
+- **修复 TaCZ 1.2.0 / 1.2.0-hotfix2 启动崩溃**：`ScriptManagerMixin` 不再用 `@Shadow` 直接取 `globals` 字段
+  （1.2.x 已删除该字段并改为每次重载调用 `createGlobals(Map)`，缺失的 `@Shadow` 字段会让 mixin 应用直接失败）。
+  现在同时挂 `createGlobals`（1.2.x）与 `initGlobals`（1023）两个可选注入点，旧版字段用反射读取。
+- `mods.toml` 的 TaCZ 依赖下限改为 `[1.2.0,)`，并移除已失效的 Player Animator / YSM 软依赖声明。
+- 特效渲染的倾斜方向翻转：正角度现在让面片法线指向玩家正前方/前上方（原为朝后/朝玩家）；其余不变。
+
 ## 1.9.9 — 天杀星刀全技能 / 25 弹丸 / 特效按角度生成
 
 - 天杀星刀（`limbus:tianshaxingdao`）完整实现六个技能组：挥砍 / 涂抹 / 泼洒 / 描绘 / 天杀 / 强化三技能，
