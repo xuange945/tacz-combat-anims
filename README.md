@@ -16,7 +16,7 @@ bullet entities into stationary, zero-damage visual effects.
 | Forge | 47.x（开发基线 47.2.0）|
 | 硬依赖 | TaCZ 1.20.1 **build `1023-073959` 或 `1.2.0` / `1.2.0-hotfix2`**（1.1.8-hotfix2 不支持）|
 | 软依赖 | 无（YSM 玩家的模型不受影响；Player Animator / YSM 动画桥接已移除）|
-| 当前版本 | **1.9.11** |
+| 当前版本 | **1.9.12** |
 | 许可 | GNU GPL v3（见文末「许可与致谢」）|
 
 ---
@@ -48,6 +48,7 @@ bullet entities into stationary, zero-damage visual effects.
 | 四色伤害层 | 仅当枪包提供 `damage_colors.json` | 物品简介 + 命中效果 |
 | 特效子弹 | 仅当枪包提供 `bullet_effects.json` | 枪包 Lua 调 `ca.spawn_fx` |
 | 调试命令 `/tacz_combat_anims` | 需要 OP | 重载 / 状态 / 热栏展示位姿调试 |
+| 天杀星刀伤害锁疗 | 对 `limbus:tianshaxingdao` 造成的伤害自动生效 | 目标被天杀星刀打掉的血量无法被治疗恢复；死亡/复活后解除 |
 
 本模组**不改枪的数值、配方、弹药消耗**，只提供表现层与战斗状态 API。
 
